@@ -37,9 +37,15 @@ export interface EventDetail extends EventSummary {
   questions: EventSurveyQuestion[];
 }
 
-/** 하루 선착순 정원 현황 (랜딩 페이지 CTA 활성/비활성 판단용) */
-export interface DailyCapacity {
+/**
+ * 공개 API(`GET /api/events/:slug/u/:linkCode`)가 링크 코드 하나에 대해 돌려주는 정원 현황.
+ * 내부 슬러그(event_schools.code)는 절대 포함하지 않는다 — URL/응답에서 학교를 유추할 수 없어야 한다.
+ */
+export interface SchoolCapacity {
+  /** 화면에 표시할 학교명 (URL에는 드러나지 않지만 화면에는 보여준다) */
+  name: string;
   limit: number;
   count: number;
+  remaining: number;
   isFull: boolean;
 }

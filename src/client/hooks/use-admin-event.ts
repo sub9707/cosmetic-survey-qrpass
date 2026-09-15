@@ -1,8 +1,11 @@
 import { useOutletContext } from "react-router-dom";
+import type { AdminSchoolStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
 
 export interface AdminOutletContext {
   event: EventSummary;
+  /** 이 행사의 배포 채널(대학) 목록. 탭마다 다시 받아오지 않도록 셸에서 한 번만 조회한다. */
+  schools: AdminSchoolStat[];
 }
 
 /** 관리자 하위 페이지(통계/일자별/참여자/입장)에서 현재 행사 정보를 가져온다. AdminLayout이 제공. */

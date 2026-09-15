@@ -1,5 +1,14 @@
+import { Download } from "lucide-react";
+import { useState } from "react";
+import {
+  AdminSchoolLinks,
+  AdminSchoolOverview,
+} from "@/components/admin/admin-school-overview";
+import { ALL_SCHOOLS, AdminSchoolFilter } from "@/components/admin/admin-school-filter";
+import { buttonVariants } from "@/components/ui/button";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
+import { cn } from "@/lib/utils";
 import type { AdminQuestionStat } from "@/types/admin";
 
 function StatTile({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -48,8 +57,10 @@ function QuestionStatBlock({ q }: { q: AdminQuestionStat }) {
 }
 
 export default function AdminStatsPage() {
-  const { event } = useAdminEvent();
-  const state = useAdminStats(event.id);
+  const { event, schools } = useAdminEvent();
+  // 선택한 대학은 아래 요약/알림톡/마케팅/문항 분포에 모두 걸린다.
+  const [school, setSchool] = useState<string>(ALL_SCHOOLS);
+  const state = useAdminStats(event.id, school);
 
   if (state.status === "loading") {
     return <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중…</p>;
@@ -59,11 +70,33 @@ export default function AdminStatsPage() {
   }
 
   const { stats, questions } = state;
+  // 대학 현황은 응답값이 항상 전체 기준이라, 셸이 들고 있는 목록보다 이쪽이 최신이다.
+  const schoolStats = state.schools.length > 0 ? state.schools : schools;
+  const selectedName =
+    school === ALL_SCHOOLS ? "전체" : (schoolStats.find((s) => s.code === school)?.name ?? "전체");
 
   return (
     <div className="space-y-6">
+      {schoolStats.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">대학별 발급 현황</h2>
+            <a
+              href={`/api/admin/events/${encodeURIComponent(event.id)}/schools.csv`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
+            >
+              <Download />
+              엑셀 다운로드
+            </a>
+          </div>
+          <AdminSchoolOverview schools={schoolStats} />
+        </section>
+      )}
+
+      <AdminSchoolFilter schools={schoolStats} value={school} onChange={setSchool} />
+
       <section className="space-y-2">
-        <h2 className="text-sm font-bold">요약</h2>
+        <h2 className="text-sm font-bold">요약 · {selectedName}</h2>
         <div className="grid grid-cols-2 gap-2">
           <StatTile label="누적 참여자" value={stats.totalParticipants} />
           <StatTile
@@ -100,12 +133,22 @@ export default function AdminStatsPage() {
 
       {questions.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-bold">문항별 응답 분포</h2>
+          <h2 className="text-sm font-bold">문항별 응답 분포 · {selectedName}</h2>
           <div className="space-y-2">
             {questions.map((q) => (
               <QuestionStatBlock key={q.questionId} q={q} />
             ))}
           </div>
+        </section>
+      )}
+
+      {schoolStats.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold">배포 링크</h2>
+          <p className="text-xs text-muted-foreground">
+            링크만 봐서는 어느 대학인지 알 수 없으니, 커뮤니티에 올리기 전에 여기서 확인하세요.
+          </p>
+          <AdminSchoolLinks eventSlug={event.slug} schools={schoolStats} />
         </section>
       )}
     </div>

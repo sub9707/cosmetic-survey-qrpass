@@ -33,9 +33,6 @@ export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 export const STAFF_SESSION_COOKIE = "staff_session";
 export const STAFF_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12시간 (근무 교대 기준)
 
-/** 하루 선착순 참가 정원 */
-export const DAILY_REGISTRATION_LIMIT = 100;
-
 /** 데모 단계 전용 고정 계정 (seed 스크립트, memory 어댑터, 로그인 화면이 공유) */
 export const DEMO_STAFF_USERNAME = "staff1";
 export const DEMO_STAFF_PASSWORD = "staff1234";
@@ -43,9 +40,15 @@ export const DEMO_ADMIN_USERNAME = "admin1";
 export const DEMO_ADMIN_PASSWORD = "admin12345";
 
 export const ROUTES = {
-  event: (slug: string) => `/event/${slug}`,
-  eventSurvey: (slug: string) => `/event/${slug}/survey`,
-  eventComplete: (slug: string) => `/event/${slug}/complete`,
+  /**
+   * 고객 퍼널은 배포 채널별 불투명 코드(event_schools.link_code)를 경로에 달고 다닌다.
+   * URL만 봐서는 어느 대학 커뮤니티 링크인지 알 수 없어야 한다.
+   */
+  event: (slug: string) => `/event/${slug}`, // 링크 코드 없이 들어왔을 때의 안내(차단) 페이지
+  eventSchool: (slug: string, linkCode: string) => `/event/${slug}/u/${linkCode}`,
+  eventSurvey: (slug: string, linkCode: string) => `/event/${slug}/u/${linkCode}/survey`,
+  eventComplete: (slug: string, linkCode: string) => `/event/${slug}/u/${linkCode}/complete`,
+  // 발급된 패스는 채널과 무관하다 — 링크 코드를 달지 않는다.
   eventPass: (slug: string, participantId: string) => `/event/${slug}/pass/${participantId}`,
   staffLogin: "/staff/login",
   staffEvent: (eventId: string) => `/staff/${eventId}`,

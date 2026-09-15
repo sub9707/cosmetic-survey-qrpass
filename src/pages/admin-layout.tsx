@@ -4,13 +4,14 @@ import { AdminBottomNav } from "@/components/admin/admin-bottom-nav";
 import { LogoutButton } from "@/components/shared/logout-button";
 import type { AdminOutletContext } from "@/client/hooks/use-admin-event";
 import { ROUTES } from "@/lib/constants";
+import type { AdminSchoolStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
 
 type State =
   | { status: "loading" }
   | { status: "unauthorized" }
   | { status: "not-found" }
-  | { status: "ready"; event: EventSummary };
+  | { status: "ready"; event: EventSummary; schools: AdminSchoolStat[] };
 
 /**
  * 관리자 대시보드 공용 셸: 세션/담당행사 검증을 한 번만 하고,
@@ -35,7 +36,19 @@ export default function AdminLayout() {
         if (!res.ok) throw new Error("failed to load events");
         const events = (await res.json()) as EventSummary[];
         const event = events.find((e) => e.id === eventId);
-        setState(event ? { status: "ready", event } : { status: "not-found" });
+        if (!event) {
+          setState({ status: "not-found" });
+          return;
+        }
+        // 대학 목록은 모든 탭이 공유하므로 셸에서 한 번만 받아둔다.
+        const schoolsRes = await fetch(
+          `/api/admin/events/${encodeURIComponent(event.id)}/schools`,
+        );
+        if (cancelled) return;
+        const schools = schoolsRes.ok
+          ? ((await schoolsRes.json()) as { schools: AdminSchoolStat[] }).schools
+          : [];
+        setState({ status: "ready", event, schools });
       })
       .catch(() => {
         if (!cancelled) setState({ status: "unauthorized" });
@@ -67,7 +80,9 @@ export default function AdminLayout() {
         <LogoutButton redirectTo={ROUTES.adminLogin} />
       </header>
       <main className="min-w-0 flex-1 px-4 pt-4 pb-24">
-        <Outlet context={{ event: state.event } satisfies AdminOutletContext} />
+        <Outlet
+          context={{ event: state.event, schools: state.schools } satisfies AdminOutletContext}
+        />
       </main>
       <AdminBottomNav eventId={state.event.id} />
     </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AdminParticipantCard } from "@/components/admin/admin-participant-card";
 import { AdminParticipantEditDialog } from "@/components/admin/admin-participant-edit-dialog";
+import { AdminSchoolSelect } from "@/components/admin/admin-school-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
@@ -8,8 +9,8 @@ import { useAdminParticipants } from "@/client/hooks/use-admin-participants";
 import type { AdminParticipantSummary } from "@/types/participant";
 
 export default function AdminParticipantsPage() {
-  const { event } = useAdminEvent();
-  const { date, setDate, state, actionError, removeParticipant, updateParticipant } =
+  const { event, schools } = useAdminEvent();
+  const { date, setDate, school, setSchool, state, actionError, removeParticipant, updateParticipant } =
     useAdminParticipants(event.id);
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
 
@@ -17,9 +18,12 @@ export default function AdminParticipantsPage() {
     <div className="space-y-4">
       <h2 className="text-sm font-bold">참여자 관리</h2>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="admin-date">날짜</Label>
-        <Input id="admin-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Label htmlFor="admin-date">날짜</Label>
+          <Input id="admin-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <AdminSchoolSelect schools={schools} value={school} onChange={setSchool} />
       </div>
 
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
@@ -39,6 +43,7 @@ export default function AdminParticipantsPage() {
                 <AdminParticipantCard
                   key={participant.id}
                   participant={participant}
+                  schoolName={schools.find((s) => s.code === participant.schoolCode)?.name ?? null}
                   onEdit={() => setEditing(participant)}
                   onRemove={() => {
                     if (

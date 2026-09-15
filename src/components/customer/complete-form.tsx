@@ -4,11 +4,13 @@ import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CompleteSuccessView } from "@/components/customer/complete-success-view";
+import { ConsentDialog } from "@/components/customer/consent-dialog";
 import { EventCtaButton } from "@/components/customer/event-cta-button";
 import { EventLogo } from "@/components/customer/event-logo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MARKETING_CONSENT, PRIVACY_CONSENT, PRIVACY_POLICY_URL } from "@/lib/consent-terms";
 import { ROUTES } from "@/lib/constants";
 import { formatPhone } from "@/lib/utils/phone";
 import {
@@ -21,13 +23,17 @@ import type { EventCopy, EventSummary } from "@/types/event";
 
 interface CompleteFormProps {
   eventSlug: string;
+  /** 배포 링크의 불투명 코드. 소속 대학 해석은 서버가 한다. */
+  linkCode: string;
+  /** 화면 안내 문구에만 쓰는 대학명 (제출 payload에는 넣지 않는다). */
+  schoolName: string;
   eventName: string;
   eventLogo?: EventSummary["logo"];
   copy?: Partial<EventCopy>;
   /** 이 행사 문항 id 목록. 저장된 답변이 이 문항들을 전부 채웠는지 확인하는 데 쓴다. */
   questionIds: string[];
   /**
-   * 이 페이지가 열린 시점에 이미 하루 정원이 마감됐는지 (survey 페이지 진입 이후
+   * 이 페이지가 열린 시점에 이미 이 대학 정원이 마감됐는지 (survey 페이지 진입 이후
    * 동시에 여러 명이 마지막 자리를 두고 경쟁하는 경우를 대비한 2차 필터링 — draft.md §10).
    * 최종 확정은 항상 제출 시 서버(POST /api/participants)의 원자적 재확인이다.
    */
@@ -46,6 +52,8 @@ type ViewState =
 
 export function CompleteForm({
   eventSlug,
+  linkCode,
+  schoolName,
   eventName,
   eventLogo,
   copy,
@@ -64,11 +72,11 @@ export function CompleteForm({
   // 설문을 다 안 채우고 이 페이지에 직접 접근했거나(URL 직접 입력, 새로고침, 뒤로가기 등)
   // 답변이 유실/불완전한 경우 처음 페이지로 돌려보낸다.
   useEffect(() => {
-    if (!hasCompleteSurveyAnswers(eventSlug, questionIds)) {
+    if (!hasCompleteSurveyAnswers(eventSlug, linkCode, questionIds)) {
       toast.error("설문을 먼저 진행해주세요.");
-      navigate(ROUTES.event(eventSlug), { replace: true });
+      navigate(ROUTES.eventSchool(eventSlug, linkCode), { replace: true });
     }
-  }, [eventSlug, questionIds, navigate]);
+  }, [eventSlug, linkCode, questionIds, navigate]);
 
   const {
     register,
@@ -82,32 +90,34 @@ export function CompleteForm({
 
   async function onSubmit(values: ParticipantFormInput) {
     setSubmitError(null);
-    if (!hasCompleteSurveyAnswers(eventSlug, questionIds)) {
+    if (!hasCompleteSurveyAnswers(eventSlug, linkCode, questionIds)) {
       setSubmitError("설문 응답을 찾을 수 없어요. 처음부터 다시 진행해주세요.");
       return;
     }
-    const answers = loadSurveyAnswers(eventSlug);
+    const answers = loadSurveyAnswers(eventSlug, linkCode);
 
     const response = await fetch("/api/participants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, eventSlug, answers }),
+      body: JSON.stringify({ ...values, eventSlug, linkCode, answers }),
     });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-      if (data.status === "DAILY_LIMIT_REACHED") {
-        // 설문 진행 중 다른 사람들이 마지막 자리를 채운 경우 — 폼을 마감 안내 화면으로 전환한다.
+      if (data.status === "SCHOOL_FULL") {
+        // 설문 진행 중 같은 대학의 다른 사람들이 마지막 자리를 채운 경우 — 마감 안내로 전환한다.
         setView({ kind: "full" });
       } else if (data.status === "DUPLICATE_PHONE") {
         setSubmitError("이미 이 전화번호로 등록되어 있어요. 발급받은 카카오톡 패스를 확인해주세요.");
+      } else if (data.status === "INVALID_SCHOOL") {
+        setSubmitError("유효하지 않은 참여 링크예요. 커뮤니티에 안내된 링크로 다시 접속해주세요.");
       } else {
         setSubmitError("제출 중 문제가 발생했어요. 잠시 후 다시 시도해주세요.");
       }
       return;
     }
 
-    clearSurveyAnswers(eventSlug);
+    clearSurveyAnswers(eventSlug, linkCode);
 
     // 원래는 카카오톡 알림톡으로 QR을 받는 흐름이지만, 개발/모의(mock) 단계에서는
     // 알림톡을 기다리지 않고 곧바로 QR 확인 페이지로 이동한다.
@@ -130,7 +140,7 @@ export function CompleteForm({
         <EventLogo name={eventName} logo={eventLogo} />
         <p className="text-xl font-bold text-event-primary">선착순 모집이 마감되었어요</p>
         <p className="text-sm text-muted-foreground">
-          아쉽게도 오늘의 정원이 모두 찼습니다. 다음 기회에 만나요!
+          아쉽게도 {schoolName} 배정 인원이 모두 찼습니다. 다음 기회에 만나요!
         </p>
       </div>
     );
@@ -192,10 +202,13 @@ export function CompleteForm({
           control={control}
           name="privacyAgreed"
           render={({ field }) => (
-            <Label className="gap-2 font-normal">
-              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-              {privacyConsentLabel}
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="gap-2 font-normal">
+                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                {privacyConsentLabel}
+              </Label>
+              <ConsentDialog doc={PRIVACY_CONSENT} />
+            </div>
           )}
         />
         {errors.privacyAgreed && (
@@ -205,12 +218,24 @@ export function CompleteForm({
           control={control}
           name="marketingAgreed"
           render={({ field }) => (
-            <Label className="gap-2 font-normal">
-              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-              {marketingConsentLabel}
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="gap-2 font-normal">
+                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                {marketingConsentLabel}
+              </Label>
+              <ConsentDialog doc={MARKETING_CONSENT} />
+            </div>
           )}
         />
+        {/* TODO(consent-todo.md): 목업 링크 — 바이오던스 확인 전까지 미확정 */}
+        <a
+          href={PRIVACY_POLICY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-center text-[11px] text-muted-foreground underline underline-offset-2"
+        >
+          개인정보처리방침 보기
+        </a>
       </div>
 
       {submitError && <p className="text-center text-xs text-destructive">{submitError}</p>}

@@ -15,10 +15,13 @@ function formatTime(iso: string): string {
 
 export function AdminParticipantCard({
   participant,
+  schoolName,
   onEdit,
   onRemove,
 }: {
   participant: AdminParticipantSummary;
+  /** 유입 대학명. 컬럼 추가 이전 참여자는 null. */
+  schoolName?: string | null;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -30,6 +33,7 @@ export function AdminParticipantCard({
         <div className="min-w-0">
           <p className="truncate font-medium">{participant.name}</p>
           <p className="truncate text-sm text-muted-foreground">{participant.phone}</p>
+          <p className="truncate text-xs text-muted-foreground">{schoolName ?? "대학 미지정"}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge variant={isCheckedIn ? "default" : "outline"}>

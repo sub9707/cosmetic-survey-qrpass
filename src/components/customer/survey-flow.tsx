@@ -14,11 +14,14 @@ const AUTO_ADVANCE_DELAY_MS = 300;
 
 export function SurveyFlow({
   eventSlug,
+  linkCode,
   eventName,
   eventLogo,
   questions,
 }: {
   eventSlug: string;
+  /** 배포 링크의 불투명 코드 — 답변 보관 키와 다음 단계 경로에 그대로 이어진다. */
+  linkCode: string;
   eventName: string;
   eventLogo?: EventSummary["logo"];
   questions: EventSurveyQuestion[];
@@ -43,8 +46,8 @@ export function SurveyFlow({
         questionId: q.id,
         choice: nextAnswers[q.id],
       }));
-      saveSurveyAnswers(eventSlug, payload);
-      navigate(ROUTES.eventComplete(eventSlug));
+      saveSurveyAnswers(eventSlug, linkCode, payload);
+      navigate(ROUTES.eventComplete(eventSlug, linkCode));
     }, AUTO_ADVANCE_DELAY_MS);
   }
 

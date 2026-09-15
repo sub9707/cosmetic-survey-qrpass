@@ -1,0 +1,5 @@
+# 복사해서 .dev.vars 로 쓰고 실제 값을 채운다. (배포 시에는 `wrangler secret put` 사용)
+# openssl rand -hex 32  (또는 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+JWT_SECRET=
+PII_ENCRYPTION_KEY=
+KAKAO_MODE=mock

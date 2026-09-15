@@ -7,6 +7,8 @@ export interface ParticipantAnswer {
 
 export interface ParticipantInput {
   eventId: string;
+  /** 유입 대학 내부 슬러그. worker가 linkCode를 해석해 채운다. */
+  schoolCode: string;
   name: string;
   phone: string;
   privacyAgreed: boolean;
@@ -17,6 +19,7 @@ export interface ParticipantInput {
 export interface Participant {
   id: string;
   eventId: string;
+  schoolCode: string;
   name: string;
   phone: string;
   privacyAgreed: boolean;
@@ -35,6 +38,8 @@ export interface Participant {
 /** 관리자 날짜별 목록 화면에 쓰이는 요약 정보 */
 export interface AdminParticipantSummary {
   id: string;
+  /** 유입 대학 내부 슬러그. 컬럼 추가 이전 행은 null. */
+  schoolCode: string | null;
   name: string;
   phone: string;
   notificationStatus: NotificationStatus;

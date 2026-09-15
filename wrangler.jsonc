@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "biodance-qr-pass",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "biodance-qr-pass",
+      "database_id": "9b1fd6c6-0843-4181-aac5-dbe84d89e16c",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "KAKAO_MODE": "mock"
+  }
+}

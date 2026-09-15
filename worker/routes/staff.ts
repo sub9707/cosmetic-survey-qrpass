@@ -1,0 +1,94 @@
+import type { Context } from "hono";
+import { Hono } from "hono";
+import { getRepositories } from "@/lib/db/provider";
+import { todayDateString } from "@/lib/utils/date";
+import { adminParticipantUpdateSchema } from "@/lib/validation/participant";
+import type { EventSummary } from "@/types/event";
+import type { StaffSession } from "@/types/staff";
+import type { Env } from "../env";
+import { getStaffSession } from "../session";
+
+export const staffRoutes = new Hono<{ Bindings: Env }>();
+
+type Ctx = Context<{ Bindings: Env }>;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function requireSession(c: Ctx): Promise<StaffSession | Response> {
+  const session = await getStaffSession(c);
+  if (!session) return c.json({ success: false, status: "UNAUTHORIZED" }, 401);
+  return session;
+}
+
+async function requireAssignedEvent(
+  c: Ctx,
+  eventId: string,
+): Promise<{ session: StaffSession; event: EventSummary } | Response> {
+  const session = await requireSession(c);
+  if (session instanceof Response) return session;
+  const { staff } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const events = await staff.listAssignedEvents(session.staffId);
+  const event = events.find((e) => e.id === eventId);
+  if (!event) return c.json({ success: false, status: "NOT_FOUND" }, 404);
+  return { session, event };
+}
+
+staffRoutes.get("/events", async (c) => {
+  const session = await requireSession(c);
+  if (session instanceof Response) return session;
+  const { staff } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  return c.json(await staff.listAssignedEvents(session.staffId));
+});
+
+// 스태프 셸: 담당 행사 재확인 + 오늘 입장 수 + 역할(관리자면 클라이언트가 관리자 셸로 돌려보냄)
+staffRoutes.get("/events/:eventId", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const todayCount = await participants.countCheckedInToday(g.event.id);
+  return c.json({ event: g.event, todayCount, role: g.session.role });
+});
+
+// 오늘(KST) 입장 완료된 참가자만
+staffRoutes.get("/events/:eventId/roster", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  const raw = c.req.query("date");
+  const date = raw && DATE_RE.test(raw) ? raw : todayDateString();
+  const rawSchool = c.req.query("school");
+  const school = rawSchool && /^[a-z0-9-]{1,32}$/.test(rawSchool) ? rawSchool : undefined;
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const list = await participants.listCheckedInByDate(g.event.id, date, school);
+  return c.json({ event: g.event, date, school: school ?? null, participants: list });
+});
+
+staffRoutes.patch("/participants/:participantId", async (c) => {
+  const session = await requireSession(c);
+  if (session instanceof Response) return session;
+
+  const parsed = adminParticipantUpdateSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ success: false, status: "INVALID_INPUT", issues: parsed.error.issues }, 400);
+  }
+
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const result = await participants.updateParticipant(c.req.param("participantId"), parsed.data);
+  if (result.status === "NOT_FOUND") return c.json({ success: false, ...result }, 404);
+  if (result.status === "DUPLICATE_PHONE") return c.json({ success: false, ...result }, 409);
+  return c.json({ success: true, ...result });
+});
+
+staffRoutes.post("/participants/:participantId/check-in/cancel", async (c) => {
+  const session = await requireSession(c);
+  if (session instanceof Response) return session;
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  await participants.cancelCheckIn(c.req.param("participantId"));
+  return c.json({ success: true });
+});
+
+staffRoutes.delete("/participants/:participantId", async (c) => {
+  const session = await requireSession(c);
+  if (session instanceof Response) return session;
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  await participants.remove(c.req.param("participantId"));
+  return c.json({ success: true });
+});

@@ -10,6 +10,7 @@ import AdminStatsPage from "@/pages/admin-stats-page";
 import EventCompletePage from "@/pages/event-complete-page";
 import EventLandingPage from "@/pages/event-landing-page";
 import EventPassPage from "@/pages/event-pass-page";
+import EventSchoolRequiredPage from "@/pages/event-school-required-page";
 import EventSurveyPage from "@/pages/event-survey-page";
 import HomePage from "@/pages/home-page";
 import NotFoundPage from "@/pages/not-found-page";
@@ -23,9 +24,13 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/event/:eventSlug" element={<EventLandingPage />} />
-      <Route path="/event/:eventSlug/survey" element={<EventSurveyPage />} />
-      <Route path="/event/:eventSlug/complete" element={<EventCompletePage />} />
+      {/* 고객 퍼널은 대학 커뮤니티별 불투명 링크 코드(:linkCode)를 달고 다닌다.
+          코드 없이 들어오면 참여를 막고 안내만 한다. */}
+      <Route path="/event/:eventSlug" element={<EventSchoolRequiredPage />} />
+      <Route path="/event/:eventSlug/u/:linkCode" element={<EventLandingPage />} />
+      <Route path="/event/:eventSlug/u/:linkCode/survey" element={<EventSurveyPage />} />
+      <Route path="/event/:eventSlug/u/:linkCode/complete" element={<EventCompletePage />} />
+      {/* 발급된 패스는 채널과 무관하다. */}
       <Route path="/event/:eventSlug/pass/:participantId" element={<EventPassPage />} />
       <Route path="/staff/login" element={<StaffLoginPage />} />
       <Route path="/staff" element={<StaffHomePage />} />

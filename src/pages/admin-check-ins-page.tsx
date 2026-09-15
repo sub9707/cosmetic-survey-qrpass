@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AdminSchoolSelect } from "@/components/admin/admin-school-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminCheckInTimeDialog } from "@/components/admin/admin-check-in-time-dialog";
@@ -13,8 +14,8 @@ function formatTime(iso: string): string {
 }
 
 export default function AdminCheckInsPage() {
-  const { event } = useAdminEvent();
-  const { date, setDate, state, actionError, checkIn, cancelCheckIn, updateCheckInTime } =
+  const { event, schools } = useAdminEvent();
+  const { date, setDate, school, setSchool, state, actionError, checkIn, cancelCheckIn, updateCheckInTime } =
     useAdminParticipants(event.id);
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
 
@@ -25,14 +26,17 @@ export default function AdminCheckInsPage() {
     <div className="space-y-4">
       <h2 className="text-sm font-bold">입장 처리 관리</h2>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="check-in-date">날짜</Label>
-        <Input
-          id="check-in-date"
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Label htmlFor="check-in-date">날짜</Label>
+          <Input
+            id="check-in-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </div>
+        <AdminSchoolSelect schools={schools} value={school} onChange={setSchool} />
       </div>
 
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
@@ -57,6 +61,9 @@ export default function AdminCheckInsPage() {
                     <div className="min-w-0">
                       <p className="truncate font-medium">{p.name}</p>
                       <p className="truncate text-sm text-muted-foreground">{p.phone}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {schools.find((s) => s.code === p.schoolCode)?.name ?? "대학 미지정"}
+                      </p>
                       {isCheckedIn && (
                         <p className="truncate text-xs text-muted-foreground">
                           처리: {p.checkedInByName ?? "-"}

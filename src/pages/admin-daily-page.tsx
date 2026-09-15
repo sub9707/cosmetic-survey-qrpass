@@ -1,4 +1,6 @@
 import { Download } from "lucide-react";
+import { useState } from "react";
+import { ALL_SCHOOLS, AdminSchoolSelect } from "@/components/admin/admin-school-filter";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
@@ -18,21 +20,29 @@ function rate(part: number, total: number): string {
 }
 
 export default function AdminDailyPage() {
-  const { event } = useAdminEvent();
-  const state = useAdminDaily(event.id);
+  const { event, schools } = useAdminEvent();
+  const [school, setSchool] = useState<string>(ALL_SCHOOLS);
+  const state = useAdminDaily(event.id, school);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold">일자별 참여 인원</h2>
         <a
-          href={`/api/admin/events/${encodeURIComponent(event.id)}/daily.csv`}
+          href={`/api/admin/events/${encodeURIComponent(event.id)}/daily.csv?school=${encodeURIComponent(school)}`}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
         >
           <Download />
           엑셀 다운로드
         </a>
       </div>
+
+      <AdminSchoolSelect
+        schools={schools}
+        value={school}
+        onChange={setSchool}
+        className="w-full"
+      />
 
       {state.status === "loading" && (
         <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중…</p>

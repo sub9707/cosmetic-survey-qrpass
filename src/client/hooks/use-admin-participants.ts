@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
 import { todayDateString } from "@/lib/utils/date";
 import type { AdminParticipantSummary } from "@/types/participant";
 import type { EventSummary } from "@/types/event";
@@ -12,6 +13,7 @@ export type AdminParticipantsState =
 /** 관리자 대시보드 공용: 날짜별 참가자 목록 조회 + 재조회, 입장 확인/취소/삭제 액션. */
 export function useAdminParticipants(eventId: string | undefined) {
   const [date, setDate] = useState(() => todayDateString());
+  const [school, setSchool] = useState<string>(ALL_SCHOOLS);
   const [state, setState] = useState<AdminParticipantsState>({ status: "loading" });
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -20,7 +22,9 @@ export function useAdminParticipants(eventId: string | undefined) {
     let cancelled = false;
     setState((prev) => (prev.status === "ready" ? prev : { status: "loading" }));
 
-    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/participants?date=${date}`)
+    fetch(
+      `/api/admin/events/${encodeURIComponent(eventId)}/participants?date=${date}&school=${encodeURIComponent(school)}`,
+    )
       .then(async (res) => {
         if (cancelled) return;
         if (res.status === 401) {
@@ -42,7 +46,7 @@ export function useAdminParticipants(eventId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [eventId, date]);
+  }, [eventId, date, school]);
 
   useEffect(() => reload(), [reload]);
 
@@ -113,6 +117,8 @@ export function useAdminParticipants(eventId: string | undefined) {
   return {
     date,
     setDate,
+    school,
+    setSchool,
     state,
     actionError,
     checkIn,

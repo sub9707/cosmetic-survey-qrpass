@@ -2,19 +2,15 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
 
 # build output (vite client build)
 /dist/
+
+# cloudflare / wrangler
+/.wrangler/
+.dev.vars
+!.dev.vars.example
+worker-configuration.d.ts
 
 # misc
 .DS_Store
@@ -22,26 +18,31 @@
 
 # debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
-!.env.local.example
 
 # typescript
 *.tsbuildinfo
 
-# 내부 기획 문서 (레포에는 안 올림)
-draft.md
+# 마이그레이션 일체 (SQL + drizzle 스냅샷/저널) — 레포에는 안 올림
+# 주의: 이 폴더가 곧 스키마 원본이자 이력이다. 없는 환경에서는
+#       - wrangler d1 migrations apply  → 적용할 파일이 없어 DB를 만들 수 없고
+#       - drizzle-kit generate          → 빈 DB로 오인해 CREATE TABLE 을 전부 다시 만든다.
+#       새 환경에서 작업할 땐 migrations/ 를 먼저 복사해 넣을 것. 별도 백업 필수.
+*.sql
+/migrations/
 
+# 내부 기획/작업 문서 (레포에는 안 올림)
+draft.md
+/docs/
+TEST_SCENARIOS.md
+DEPLOY.md
+/ref
+
+# 에이전트 로컬 설정
 .claude/settings.local.json
 .claude/skills.local.json
 .mcp.local.json
 CLAUDE.md
 AGENTS.md
-TEST_SCENARIOS.md
-DEPLOY.md
-
-/ref

@@ -1,25 +1,28 @@
 import { Navigate, useParams } from "react-router-dom";
 import { CompleteForm } from "@/components/customer/complete-form";
 import { PageContainer } from "@/components/customer/page-container";
-import { useEvent } from "@/client/hooks/use-event";
+import { useEventSchool } from "@/client/hooks/use-event";
+import { ROUTES } from "@/lib/constants";
 
 export default function EventCompletePage() {
-  const { eventSlug = "" } = useParams();
-  const state = useEvent(eventSlug);
+  const { eventSlug = "", linkCode = "" } = useParams();
+  const state = useEventSchool(eventSlug, linkCode);
 
   if (state.status === "loading") return null;
-  if (state.status === "not-found") return <Navigate to="/not-found" replace />;
+  if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
-  const { event, dailyCapacity } = state;
+  const { event, school } = state;
   return (
-    <PageContainer>
+    <PageContainer footnote={school.name}>
       <CompleteForm
         eventSlug={event.slug}
+        linkCode={linkCode}
+        schoolName={school.name}
         eventName={event.name}
         eventLogo={event.logo}
         copy={event.copy}
         questionIds={event.questions.map((q) => q.id)}
-        initiallyFull={dailyCapacity.isFull}
+        initiallyFull={school.isFull}
       />
     </PageContainer>
   );

@@ -35,3 +35,19 @@ export interface AdminDailyStat {
   /** 그 중 입장 완료한 수 */
   checkedIn: number;
 }
+
+/** 대학(배포 채널)별 발급/입장 현황 — 관리자 전용 (linkCode 포함) */
+export interface AdminSchoolStat {
+  /** 내부 슬러그 (필터/CSV 키) */
+  code: string;
+  /** 배포 URL에 쓰이는 불투명 코드. 관리자 화면에서 링크를 조립할 때만 쓴다. */
+  linkCode: string;
+  name: string;
+  capacity: number;
+  /** 실제 participants 행 수 */
+  registered: number;
+  /** capacity - issued_count (예약 카운터 기준 잔여) */
+  remaining: number;
+  checkedIn: number;
+  active: boolean;
+}

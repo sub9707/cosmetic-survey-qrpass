@@ -17,9 +17,15 @@ export const participantFormSchema = z.object({
   marketingAgreed: z.boolean(),
 });
 
-/** 서버로 실제 전송되는 전체 payload: 폼 필드 + 행사/설문 응답 */
+/**
+ * 서버로 실제 전송되는 전체 payload: 폼 필드 + 행사/채널/설문 응답.
+ *
+ * 클라이언트는 불투명한 linkCode 만 보내고, 내부 슬러그(event_schools.code)로의 해석은
+ * 서버가 한다 — 클라이언트가 소속 대학을 직접 지정할 수 없게 하기 위함.
+ */
 export const participantSubmitSchema = participantFormSchema.extend({
   eventSlug: z.string().min(1),
+  linkCode: z.string().trim().min(6).max(32).regex(/^[A-Za-z0-9]+$/),
   phone: participantFormSchema.shape.phone.transform(normalizePhone),
   answers: z.array(participantAnswerSchema).min(1),
 });

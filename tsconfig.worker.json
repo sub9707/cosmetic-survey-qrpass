@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "incremental": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "worker",
+    "src/lib/db",
+    "src/lib/security",
+    "src/lib/qr",
+    "src/lib/notify",
+    "src/lib/auth",
+    "src/lib/events.ts",
+    "src/lib/constants.ts",
+    "src/lib/data",
+    "src/lib/utils/phone.ts",
+    "src/lib/utils/date.ts",
+    "src/lib/utils/customer-no.ts",
+    "src/lib/validation",
+    "src/types"
+  ]
+}

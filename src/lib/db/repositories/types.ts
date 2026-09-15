@@ -1,15 +1,23 @@
 import type { NotificationStatus } from "@/lib/constants";
-import type { AdminDailyStat, AdminEventStats } from "@/types/admin";
+import type { AdminDailyStat, AdminEventStats, AdminSchoolStat } from "@/types/admin";
 import type { AdminCheckInResult, CheckInResult } from "@/types/check-in";
 import type { AdminParticipantSummary, Participant, ParticipantInput } from "@/types/participant";
 import type { Staff } from "@/types/staff";
-import type { DailyCapacity, EventSummary } from "@/types/event";
+import type { EventSummary } from "@/types/event";
 
 /** 관리자 참여자 정보 수정 결과 */
 export type AdminParticipantUpdateResult =
   | { status: "UPDATED" }
   | { status: "NOT_FOUND" }
   | { status: "DUPLICATE_PHONE" };
+
+/** 링크 코드로 해석한 배포 채널(대학). 내부 슬러그 code 는 여기서부터 서버 내부에서만 돈다. */
+export interface ResolvedSchool {
+  code: string;
+  name: string;
+  capacity: number;
+  issuedCount: number;
+}
 
 /** 설문 문항 하나에 대한 선택지별 응답 수 (문항 텍스트는 호출부에서 붙인다) */
 export interface AnswerCount {
@@ -25,9 +33,10 @@ export interface AnswerCount {
  */
 export interface ParticipantRepository {
   /**
-   * 하루 정원(daily_counters)이 남아있을 때만 정원을 원자적으로 확보한 뒤 참가자를 생성한다.
-   * 정원 초과 시 FULL, 같은 행사에 이미 같은 전화번호로 등록된 참가자가 있으면
-   * DUPLICATE_PHONE을 반환하고 둘 다 참가자를 만들지 않는다 (정원도 소모하지 않음).
+   * 소속 대학(event_schools)의 정원이 남아있을 때만 정원을 원자적으로 확보한 뒤 참가자를 생성한다.
+   * 정원 초과 시 FULL, 학교가 없거나 비활성이면 INVALID_SCHOOL,
+   * 같은 행사에 이미 같은 전화번호로 등록된 참가자가 있으면 DUPLICATE_PHONE을 반환한다.
+   * 어느 실패든 참가자를 만들지 않으며 정원도 소모하지 않는다.
    */
   createIfCapacityAvailable(
     input: ParticipantInput,
@@ -36,10 +45,14 @@ export interface ParticipantRepository {
   ): Promise<
     | { status: "CREATED"; participant: Participant }
     | { status: "FULL" }
+    | { status: "INVALID_SCHOOL" }
     | { status: "DUPLICATE_PHONE" }
   >;
-  /** 오늘 등록 현황 (랜딩 페이지 CTA 활성/비활성 판단용) */
-  getDailyCapacity(eventId: string): Promise<DailyCapacity>;
+  /**
+   * 배포 링크의 불투명 코드를 대학으로 해석한다. 없거나 비활성이면 null.
+   * 공개 화면(랜딩/설문/완료)과 등록 POST가 모두 이 경로만 쓴다.
+   */
+  findSchoolByLinkCode(eventId: string, linkCode: string): Promise<ResolvedSchool | null>;
   updateNotificationStatus(participantId: string, status: NotificationStatus): Promise<void>;
   updateQrImageUrl(participantId: string, qrImageUrl: string): Promise<void>;
   /** 원자적 입장 처리 (draft.md §10 — 동시 스캔에도 한 번만 성공해야 한다) */
@@ -53,9 +66,17 @@ export interface ParticipantRepository {
   } | null>;
 
   // ---- 관리자/스태프 (입장 취소/수동 확인/제거/일자별 조회) ----
-  listByEventAndDate(eventId: string, date: string): Promise<AdminParticipantSummary[]>;
+  listByEventAndDate(
+    eventId: string,
+    date: string,
+    schoolCode?: string,
+  ): Promise<AdminParticipantSummary[]>;
   /** 그 날(KST) '입장 완료된' 참가자만 (스태프 입장 명단). checkedInAt 최신순. */
-  listCheckedInByDate(eventId: string, date: string): Promise<AdminParticipantSummary[]>;
+  listCheckedInByDate(
+    eventId: string,
+    date: string,
+    schoolCode?: string,
+  ): Promise<AdminParticipantSummary[]>;
   manualCheckIn(participantId: string, staffId: string): Promise<AdminCheckInResult>;
   cancelCheckIn(participantId: string): Promise<void>;
   remove(participantId: string): Promise<void>;
@@ -72,11 +93,14 @@ export interface ParticipantRepository {
   ): Promise<{ status: "UPDATED" | "NOT_FOUND" }>;
 
   // ---- 관리자 전용 (통계) ----
-  getEventStats(eventId: string): Promise<AdminEventStats>;
+  // schoolCode 를 주면 그 대학만, 생략하면 행사 전체를 집계한다.
+  getEventStats(eventId: string, schoolCode?: string): Promise<AdminEventStats>;
   /** 문항 id + 선택지별 응답 수 (문항 메타는 호출부에서 결합) */
-  getAnswerCounts(eventId: string): Promise<AnswerCount[]>;
+  getAnswerCounts(eventId: string, schoolCode?: string): Promise<AnswerCount[]>;
   /** KST 등록일 기준 일자별 참여/입장 인원 (최신일 먼저) */
-  getDailyStats(eventId: string): Promise<AdminDailyStat[]>;
+  getDailyStats(eventId: string, schoolCode?: string): Promise<AdminDailyStat[]>;
+  /** 대학별 발급/입장 현황 (정원·잔여·배포 링크 코드 포함) */
+  getSchoolStats(eventId: string): Promise<AdminSchoolStat[]>;
 }
 
 export interface StaffRepository {

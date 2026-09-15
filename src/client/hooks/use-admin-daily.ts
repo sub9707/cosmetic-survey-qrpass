@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
 import type { AdminDailyStat } from "@/types/admin";
 
 export type AdminDailyState =
@@ -7,7 +8,10 @@ export type AdminDailyState =
   | { status: "ready"; daily: AdminDailyStat[] };
 
 /** 관리자 일자별 참여 인원: GET /api/admin/events/:eventId/daily */
-export function useAdminDaily(eventId: string | undefined): AdminDailyState {
+export function useAdminDaily(
+  eventId: string | undefined,
+  school: string = ALL_SCHOOLS,
+): AdminDailyState {
   const [state, setState] = useState<AdminDailyState>({ status: "loading" });
 
   useEffect(() => {
@@ -15,7 +19,7 @@ export function useAdminDaily(eventId: string | undefined): AdminDailyState {
     let cancelled = false;
     setState({ status: "loading" });
 
-    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/daily`)
+    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/daily?school=${encodeURIComponent(school)}`)
       .then(async (res) => {
         if (cancelled) return;
         if (!res.ok) throw new Error("failed to load daily stats");
@@ -29,7 +33,7 @@ export function useAdminDaily(eventId: string | undefined): AdminDailyState {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, school]);
 
   return state;
 }
