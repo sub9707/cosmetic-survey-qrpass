@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { EventLogo } from "@/components/customer/event-logo";
+import { cn } from "@/lib/utils";
 import type { EventSummary } from "@/types/event";
 
 const POLL_INTERVAL_MS = 2000;
@@ -63,9 +64,9 @@ export function CompleteSuccessView({
   }, [participantId, checkedIn]);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center short:gap-4">
       <EventLogo name={eventName} logo={eventLogo} />
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 short:space-y-1">
         <p className="text-[clamp(22px,6.6cqw,36px)] leading-none font-extrabold tracking-tight text-event-primary">
           발송 완료!
         </p>
@@ -75,30 +76,51 @@ export function CompleteSuccessView({
       </div>
 
       {qrImageUrl && (
-        <div className="flex w-full flex-col items-center gap-3 rounded-xl border border-event-primary/40 px-5 py-6">
-          <div className="relative">
-            <img
-              src={qrImageUrl}
-              alt="입장용 QR"
-              width={168}
-              height={168}
-              className={checkedIn ? "opacity-30" : undefined}
-            />
-            {checkedIn && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-background/75 leading-tight">
-                <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">입장 처리된</span>
-                <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">QR 코드입니다</span>
+        // 탑승권 스타일 패스 카드: 연한 브랜드 배경 위에 QR을 흰색 "칩"으로 띄우고,
+        // 점선 스텁 아래에 미리보기 안내를 부차 정보로 둔다 (전체 위계: 로고 > QR > 고객번호 > 안내문).
+        <div className="w-full overflow-hidden rounded-2xl border border-event-primary/15 bg-event-primary-soft/70">
+          <div className="flex flex-col items-center gap-4 px-6 py-6 short:gap-3 short:py-4">
+            <p className="text-[clamp(11.5px,3cqw,14px)] font-bold text-event-primary/80">
+              입장용 QR
+            </p>
+
+            <div className="rounded-xl bg-white p-3 shadow-[0_4px_16px_-6px_oklch(0_0_0/15%)] short:p-2.5">
+              <div className="relative">
+                <img
+                  src={qrImageUrl}
+                  alt="입장용 QR"
+                  width={204}
+                  height={204}
+                  className={cn(
+                    "size-[clamp(148px,44cqw,204px)]",
+                    checkedIn && "opacity-30",
+                  )}
+                />
+                {checkedIn && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-white/85 leading-tight">
+                    <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">
+                      입장 처리된
+                    </span>
+                    <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">
+                      QR 코드입니다
+                    </span>
+                  </div>
+                )}
               </div>
+            </div>
+
+            {customerNo && (
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-[clamp(13px,3.6cqw,16px)] font-bold text-event-primary shadow-[0_1px_4px_-1px_oklch(0_0_0/10%)]">
+                고객번호 <span className="tracking-[0.14em]">{customerNo}</span>
+              </p>
             )}
           </div>
-          {customerNo && (
-            <p className="text-[clamp(15px,4cqw,20px)] font-bold tracking-wider">고객번호 {customerNo}</p>
-          )}
-          <p className="text-[clamp(11px,2.9cqw,14px)] leading-relaxed text-muted-foreground">
-            (모의 발송 모드 미리보기 — 실제 카카오 연동 시에는
-            <br />
-            카카오톡으로만 전달됩니다)
-          </p>
+
+          <div className="border-t border-dashed border-event-primary/25 px-6 py-3 short:py-2.5">
+            <p className="text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-event-primary/70">
+              모의 발송 모드 미리보기 — 실제 카카오 연동 시에는 카카오톡으로만 전달됩니다
+            </p>
+          </div>
         </div>
       )}
     </div>

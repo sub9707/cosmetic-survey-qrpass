@@ -12,7 +12,7 @@ type CtaVariant = "solid" | "banner";
 // 글자 크기는 뷰포트 폭에 따라 부드럽게 늘어나되 상·하한을 둔다 (작은 폰 ~ 큰 폰).
 const VARIANT_CLASS: Record<CtaVariant, string> = {
   solid:
-    "rounded-xl px-6 py-3.5 text-[clamp(14px,3.9cqw,20px)] shadow-[0_6px_16px_-6px_var(--event-primary)] active:scale-[0.99]",
+    "rounded-xl px-6 py-3.5 text-[clamp(14px,3.9cqw,20px)] shadow-[0_6px_16px_-6px_var(--event-primary)] active:scale-[0.99] short:py-2.5 short:text-[clamp(13px,3.6cqw,17px)]",
   banner:
     "rounded-md px-4 py-3.5 text-[clamp(15px,4.3cqw,23px)] active:scale-[0.99] short:py-3",
 };
