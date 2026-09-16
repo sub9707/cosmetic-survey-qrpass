@@ -10,12 +10,13 @@ interface SurveyChoiceListProps {
 
 export function SurveyChoiceList({ question, selected, onSelect }: SurveyChoiceListProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       {CHOICE_LABELS.map((label) => (
         <ChoiceOption
           key={label}
           label={label}
           text={question.choices[label]}
+          emphasis={question.choiceEmphasis}
           selected={selected === label}
           onSelect={() => onSelect(label)}
         />

@@ -63,35 +63,41 @@ export function CompleteSuccessView({
   }, [participantId, checkedIn]);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
       <EventLogo name={eventName} logo={eventLogo} />
-      <p className="text-xl font-bold text-event-primary">발송 완료!</p>
-      <p className="text-sm text-muted-foreground">
-        카카오톡으로 입장용 Fast Track 패스가 곧 도착해요.
-      </p>
+      <div className="space-y-1.5">
+        <p className="text-[clamp(22px,6.6cqw,36px)] leading-none font-extrabold tracking-tight text-event-primary">
+          발송 완료!
+        </p>
+        <p className="text-[clamp(14px,4cqw,21px)] font-semibold tracking-tight text-event-primary">
+          카카오톡으로 입장용 Fast Track 패스가 곧 도착해요.
+        </p>
+      </div>
 
       {qrImageUrl && (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-event-primary/30 p-4">
+        <div className="flex w-full flex-col items-center gap-3 rounded-xl border border-event-primary/40 px-5 py-6">
           <div className="relative">
             <img
               src={qrImageUrl}
               alt="입장용 QR"
-              width={160}
-              height={160}
-              className={checkedIn ? "opacity-40" : undefined}
+              width={168}
+              height={168}
+              className={checkedIn ? "opacity-30" : undefined}
             />
             {checkedIn && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 leading-tight">
-                <span className="text-lg font-extrabold text-red-600">입장 처리된</span>
-                <span className="text-lg font-extrabold text-red-600">QR 코드입니다</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-background/75 leading-tight">
+                <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">입장 처리된</span>
+                <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">QR 코드입니다</span>
               </div>
             )}
           </div>
           {customerNo && (
-            <p className="text-sm font-semibold tracking-wider">고객번호 {customerNo}</p>
+            <p className="text-[clamp(15px,4cqw,20px)] font-bold tracking-wider">고객번호 {customerNo}</p>
           )}
-          <p className="text-xs text-muted-foreground">
-            (모의 발송 모드 미리보기 — 실제 카카오 연동 시에는 카카오톡으로만 전달됩니다)
+          <p className="text-[clamp(11px,2.9cqw,14px)] leading-relaxed text-muted-foreground">
+            (모의 발송 모드 미리보기 — 실제 카카오 연동 시에는
+            <br />
+            카카오톡으로만 전달됩니다)
           </p>
         </div>
       )}

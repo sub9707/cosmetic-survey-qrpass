@@ -13,7 +13,7 @@ export default function EventCompletePage() {
 
   const { event, school } = state;
   return (
-    <PageContainer footnote={school.name}>
+    <PageContainer>
       <CompleteForm
         eventSlug={event.slug}
         linkCode={linkCode}

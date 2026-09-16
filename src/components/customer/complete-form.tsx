@@ -21,6 +21,17 @@ import {
 import { participantFormSchema, type ParticipantFormInput } from "@/lib/validation/participant";
 import type { EventCopy, EventSummary } from "@/types/event";
 
+/**
+ * 라벨 열: 글자수가 다른 "이름"/"연락처"를 같은 폭 안에 양쪽 정렬로 펼쳐서,
+ * 시안처럼 두 줄의 콜론 위치가 세로로 맞아떨어지게 한다.
+ */
+const LABEL_CLASS =
+  "w-[4.75rem] shrink-0 gap-1.5 text-[clamp(15px,4.2cqw,21px)] font-bold text-event-primary";
+const FIELD_CLASS =
+  "h-11 flex-1 md:h-13 rounded-md border-event-primary/60 text-[clamp(15px,4cqw,19px)] font-medium focus-visible:border-event-primary focus-visible:ring-event-primary/25";
+/** 에러 문구는 라벨 폭(+gap)만큼 들여써서 입력칸 왼쪽 끝에 맞춘다. */
+const FIELD_ERROR_CLASS = "pl-[5.375rem] text-[clamp(11px,2.9cqw,14px)] text-destructive";
+
 interface CompleteFormProps {
   eventSlug: string;
   /** 배포 링크의 불투명 코드. 소속 대학 해석은 서버가 한다. */
@@ -136,11 +147,15 @@ export function CompleteForm({
 
   if (view.kind === "full") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <EventLogo name={eventName} logo={eventLogo} />
-        <p className="text-xl font-bold text-event-primary">선착순 모집이 마감되었어요</p>
-        <p className="text-sm text-muted-foreground">
-          아쉽게도 {schoolName} 배정 인원이 모두 찼습니다. 다음 기회에 만나요!
+        <p className="mt-3 text-[clamp(20px,5.4cqw,28px)] font-bold tracking-tight text-event-primary">
+          선착순 모집이 마감되었어요
+        </p>
+        <p className="text-[clamp(13px,3.4cqw,17px)] leading-relaxed text-muted-foreground">
+          아쉽게도 {schoolName} 배정 인원이 모두 찼습니다.
+          <br />
+          다음 기회에 만나요!
         </p>
       </div>
     );
@@ -159,27 +174,46 @@ export function CompleteForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-col justify-center gap-8">
-      <div className="flex flex-col items-center gap-3 text-center">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-1 flex-col justify-center gap-7 short:gap-5"
+    >
+      <div className="flex flex-col items-center gap-2 text-center">
         <EventLogo name={eventName} logo={eventLogo} />
-        <p className="text-xl font-bold text-event-primary">{resultHeadline}</p>
-        <p className="text-sm font-medium">{resultSubline}</p>
+        <p className="mt-4 text-[clamp(22px,6.6cqw,36px)] leading-none font-extrabold tracking-tight text-event-primary short:mt-2">
+          {resultHeadline}
+        </p>
+        <p className="text-[clamp(14px,4cqw,21px)] font-semibold text-event-primary">
+          {resultSubline}
+        </p>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="name">이름</Label>
-          <Input id="name" placeholder="이름을 입력해주세요" {...register("name")} />
-          {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+      {/* 시안대로 라벨은 입력칸 왼쪽에 고정 폭으로 붙고, 두 줄의 콜론 위치가 맞춰진다. */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2.5">
+          <Label htmlFor="name" className={LABEL_CLASS}>
+            <span className="label-spread flex-1">이름</span>:
+          </Label>
+          <Input
+            id="name"
+            className={FIELD_CLASS}
+            placeholder="이름을 입력해주세요"
+            {...register("name")}
+          />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="phone">연락처</Label>
+        {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name.message}</p>}
+
+        <div className="flex items-center gap-2.5">
+          <Label htmlFor="phone" className={LABEL_CLASS}>
+            <span className="label-spread flex-1">연락처</span>:
+          </Label>
           <Controller
             control={control}
             name="phone"
             render={({ field }) => (
               <Input
                 id="phone"
+                className={FIELD_CLASS}
                 inputMode="numeric"
                 placeholder="010-0000-0000"
                 value={field.value}
@@ -187,23 +221,23 @@ export function CompleteForm({
               />
             )}
           />
-          {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
         </div>
+        {errors.phone && <p className={FIELD_ERROR_CLASS}>{errors.phone.message}</p>}
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-[clamp(12px,3.2cqw,16px)] leading-relaxed font-medium text-event-primary">
         현장에서 카카오톡 패스만 보여주시면
         <br />
         대기표 없이 즉시 입장 가능합니다.
       </p>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <Controller
           control={control}
           name="privacyAgreed"
           render={({ field }) => (
             <div className="flex items-center justify-between gap-2">
-              <Label className="gap-2 font-normal">
+              <Label className="gap-2 text-[clamp(12px,3.3cqw,17px)] font-medium">
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 {privacyConsentLabel}
               </Label>
@@ -212,14 +246,14 @@ export function CompleteForm({
           )}
         />
         {errors.privacyAgreed && (
-          <p className="text-xs text-destructive">{errors.privacyAgreed.message}</p>
+          <p className="text-[clamp(11px,2.9cqw,14px)] text-destructive">{errors.privacyAgreed.message}</p>
         )}
         <Controller
           control={control}
           name="marketingAgreed"
           render={({ field }) => (
             <div className="flex items-center justify-between gap-2">
-              <Label className="gap-2 font-normal">
+              <Label className="gap-2 text-[clamp(12px,3.3cqw,17px)] font-medium">
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 {marketingConsentLabel}
               </Label>
@@ -232,21 +266,23 @@ export function CompleteForm({
           href={PRIVACY_POLICY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="block text-center text-[11px] text-muted-foreground underline underline-offset-2"
+          className="block text-center text-[clamp(11px,2.9cqw,14px)] text-muted-foreground underline underline-offset-2"
         >
           개인정보처리방침 보기
         </a>
       </div>
 
-      {submitError && <p className="text-center text-xs text-destructive">{submitError}</p>}
-
-      <EventCtaButton type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "처리 중..." : "카카오톡으로 Fast Track 패스 받기"}
-      </EventCtaButton>
-
-      <p className="text-center text-[11px] text-muted-foreground">
-        *입장용 바코드가 포함된 카카오톡 알림톡이 즉시 발송됩니다.
-      </p>
+      <div className="space-y-2.5">
+        {submitError && (
+          <p className="text-center text-[clamp(12px,3.2cqw,16px)] leading-relaxed text-destructive">{submitError}</p>
+        )}
+        <EventCtaButton type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "처리 중..." : "카카오톡으로 Fast Track 패스 받기"}
+        </EventCtaButton>
+        <p className="text-center text-[clamp(11px,2.9cqw,15px)] font-medium text-event-primary">
+          *입장용 바코드가 포함된 카카오톡 알림톡이 즉시 발송됩니다.
+        </p>
+      </div>
     </form>
   );
 }

@@ -10,7 +10,9 @@ export const EVENT: EventDetail = {
   name: "My First Collagen",
   status: "ACTIVE",
   logo: { src: "/MFC-logo.png", width: 1080, height: 524 },
+  hero: { src: "/MFC-model.png", width: 1019, height: 968 },
   copy: {
+    landingCta: "나에게 맞는 콜라겐 루틴 찾기",
     resultHeadline: "분석 완료!",
     resultSubline: "'나만의 첫 콜라겐 루틴이 준비되었어요!'",
     privacyConsentLabel: "[필수] 개인정보 수집 및 이용 동의 (디지털 패스 발송 목적)",
@@ -55,9 +57,9 @@ export const EVENT: EventDetail = {
       order: 4,
       question: "오늘 나의 메이크업 상황에\n가장 가까운 것은?",
       choices: {
-        A: "오늘은 쌩얼 DAY!\n메이크업 없이 기초 스킨케어만으로 편안하게 보내는 중이에요.",
+        A: "오늘은 쌩얼 DAY! 메이크업 없이\n기초 스킨케어만으로 편안하게 보내는 중이에요.",
         B: "가볍게 꾸미는 데일리 DAY!\n얇고 산뜻한 베이스로 자연스럽게 메이크업했어요.",
-        C: "오늘은 제대로 FULL MAKE-UP DAY!\n오랫동안 메이크업을 유지해야 해서 수시로 피부 컨디션을 유지하고 싶어요.",
+        C: "오랫동안 메이크업을 유지해야 해서\n수시로 피부 컨디션을 체크하고 싶어요.",
         D: "내일은 정말 중요한 D-DAY!\n내일 화장이 잘 먹도록 오늘 집중 관리할 예정이에요.",
       },
     },
@@ -65,11 +67,13 @@ export const EVENT: EventDetail = {
       id: "q5",
       order: 5,
       question: "바이오던스 콜라겐 라인 중\n가장 궁금하거나 써보고 싶은 제품은?",
+      // 이 문항만 아래 줄(제품명)을 굵게 — 시안 기준.
+      choiceEmphasis: "last",
       choices: {
-        A: "메이크업 전 피부결을 쫀쫀하게\n준비해주는 콜라겐 세럼",
+        A: "메이크업 전 피부결을 쫀쫀하게 준비해주는\n콜라겐 세럼",
         B: "필요할 때 간편하게 수분을 채워주는\n콜라겐 젤리 미스트",
-        C: "중요한 날 전 피부 컨디션을\n집중 케어하는 콜라겐 마스크팩",
-        D: "다른 콜라겐 제품도 궁금해요!\n버블 부스터, 아이패치 등",
+        C: "중요한 날 피부 컨디션을 집중 케어하는\n콜라겐 마스크팩",
+        D: "다른 콜라겐 제품도 궁금해요!\n콜라겐 버블 부스터, 아이패치 등",
       },
     },
   ],

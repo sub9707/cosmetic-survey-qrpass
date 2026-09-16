@@ -16,7 +16,10 @@ export function EventLogo({ name, logo, size = "lg" }: EventLogoProps) {
         alt={name}
         width={logo.width}
         height={logo.height}
-        className={cn("h-auto w-full", size === "lg" ? "max-w-96" : "max-w-72")}
+        className={cn(
+          "mx-auto h-auto w-full",
+          size === "lg" ? "max-w-96 md:max-w-[30rem] short:max-w-72" : "max-w-64 md:max-w-80 short:max-w-52",
+        )}
       />
     );
   }
@@ -24,8 +27,8 @@ export function EventLogo({ name, logo, size = "lg" }: EventLogoProps) {
   return (
     <h1
       className={cn(
-        "text-center leading-tight font-extrabold text-event-primary",
-        size === "lg" ? "text-4xl" : "text-2xl",
+        "text-center leading-tight font-extrabold tracking-tight text-event-primary",
+        size === "lg" ? "text-[32px]" : "text-[22px]",
       )}
     >
       {name}

@@ -17,7 +17,7 @@ export default function EventSurveyPage() {
   if (school.isFull) return <Navigate to={ROUTES.eventSchool(event.slug, linkCode)} replace />;
 
   return (
-    <PageContainer footnote={school.name}>
+    <PageContainer>
       <SurveyFlow
         eventSlug={event.slug}
         linkCode={linkCode}

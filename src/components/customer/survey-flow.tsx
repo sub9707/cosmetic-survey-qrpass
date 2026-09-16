@@ -52,16 +52,16 @@ export function SurveyFlow({
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-6">
+    <div className="flex flex-1 flex-col justify-center gap-5 short:gap-3.5">
       {/* 로고 + 진행률 + 문항 텍스트: 한 덩어리로 화면 세로 중앙에 모인다. */}
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-center gap-3.5 short:gap-2.5">
         <EventLogo name={eventName} logo={eventLogo} size="sm" />
         <SurveyProgressBar total={questions.length} current={step} />
       </div>
 
       {/* 문항 텍스트 자리를 고정 높이로 예약해서, 문항 길이가 달라져도
           이 블록 전체 높이(→ 아래 선택지 위치)는 흔들리지 않는다. */}
-      <div className="flex min-h-28 flex-col items-center justify-center">
+      <div className="flex min-h-24 flex-col items-center justify-center px-1 short:min-h-20">
         <SurveyQuestionText question={question} />
       </div>
 
@@ -69,13 +69,13 @@ export function SurveyFlow({
       <SurveyChoiceList question={question} selected={answers[question.id]} onSelect={handleSelect} />
 
       {/* 이전 버튼 자리도 항상 예약해둬서, 유무에 따라 전체 높이가 흔들리지 않게 한다. */}
-      <div className="flex h-5 items-center justify-center">
+      <div className="flex h-6 items-center justify-center">
         <button
           type="button"
           onClick={() => setStep((s) => s - 1)}
           disabled={step === 0}
           aria-hidden={step === 0}
-          className="flex items-center gap-0.5 text-sm font-medium text-muted-foreground hover:text-foreground disabled:invisible"
+          className="flex items-center gap-0.5 pr-1 text-[clamp(13px,3.4cqw,17px)] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:invisible"
         >
           <ChevronLeft className="size-4" />
           이전

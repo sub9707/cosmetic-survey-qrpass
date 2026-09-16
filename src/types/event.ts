@@ -7,15 +7,26 @@ export interface EventTheme {
   primarySoft: string;
 }
 
+/**
+ * 선택지에서 굵게 강조할 줄.
+ * first(기본) — 라벨이 붙는 첫 줄을 강조하고 아래 설명은 일반 굵기.
+ * last        — 첫 줄은 설명, 마지막 줄(제품명 등)을 강조. (Q5 제품 문항)
+ */
+export type ChoiceEmphasis = "first" | "last";
+
 export interface EventSurveyQuestion {
   id: string;
   order: number;
   question: string;
   choices: Record<ChoiceLabel, string>;
+  /** 지정하지 않으면 "first" */
+  choiceEmphasis?: ChoiceEmphasis;
 }
 
-/** 결과/동의 화면에 쓰이는 행사별 문구. 지정하지 않으면 기본 문구를 쓴다. */
+/** 랜딩/결과/동의 화면에 쓰이는 행사별 문구. 지정하지 않으면 기본 문구를 쓴다. */
 export interface EventCopy {
+  /** 랜딩 화면 로고 아래 띠 배너(= 설문 시작 CTA)에 들어가는 한 줄 */
+  landingCta: string;
   resultHeadline: string;
   resultSubline: string;
   privacyConsentLabel: string;
@@ -31,6 +42,8 @@ export interface EventSummary {
   copy?: Partial<EventCopy>;
   /** 텍스트 대신 쓸 로고 이미지. 지정하지 않으면 name을 텍스트로 렌더링한다. */
   logo?: { src: string; width: number; height: number };
+  /** 랜딩 화면 하단을 채우는 모델 컷(배경 투명 PNG). 없으면 그 자리를 비운다. */
+  hero?: { src: string; width: number; height: number };
 }
 
 export interface EventDetail extends EventSummary {
