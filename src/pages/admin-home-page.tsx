@@ -3,7 +3,13 @@ import { Link, Navigate } from "react-router-dom";
 import { ROUTES } from "@/lib/constants";
 import type { EventSummary } from "@/types/event";
 
-type State = { status: "loading" } | { status: "unauthorized" } | { status: "ready"; events: EventSummary[] };
+type State =
+  | { status: "loading" }
+  /** 로그인 자체가 안 된 상태 (401) */
+  | { status: "unauthorized" }
+  /** 로그인은 됐지만 관리자가 아님 (403) — 스태프 화면으로 보낸다 */
+  | { status: "forbidden" }
+  | { status: "ready"; events: EventSummary[] };
 
 export default function AdminHomePage() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -13,7 +19,13 @@ export default function AdminHomePage() {
     fetch("/api/admin/events")
       .then(async (res) => {
         if (cancelled) return;
-        if (res.status === 401 || res.status === 403) {
+        // 401(미로그인)과 403(권한 부족)을 구분해야 한다. 403 까지 로그인으로
+        // 돌려보내면 스태프 계정이 로그인 -> 403 -> 로그인 루프에 빠진다.
+        if (res.status === 403) {
+          setState({ status: "forbidden" });
+          return;
+        }
+        if (res.status === 401) {
           setState({ status: "unauthorized" });
           return;
         }
@@ -29,6 +41,7 @@ export default function AdminHomePage() {
   }, []);
 
   if (state.status === "loading") return null;
+  if (state.status === "forbidden") return <Navigate to="/staff" replace />;
   if (state.status === "unauthorized") {
     return <Navigate to={`${ROUTES.adminLogin}?next=${encodeURIComponent(ROUTES.admin)}`} replace />;
   }

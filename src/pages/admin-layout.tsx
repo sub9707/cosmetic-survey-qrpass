@@ -10,6 +10,8 @@ import type { EventSummary } from "@/types/event";
 type State =
   | { status: "loading" }
   | { status: "unauthorized" }
+  /** 로그인은 됐지만 관리자가 아님 (403) */
+  | { status: "forbidden" }
   | { status: "not-found" }
   | { status: "ready"; event: EventSummary; schools: AdminSchoolStat[] };
 
@@ -29,7 +31,12 @@ export default function AdminLayout() {
     fetch("/api/admin/events")
       .then(async (res) => {
         if (cancelled) return;
-        if (res.status === 401 || res.status === 403) {
+        // 403 을 로그인으로 돌려보내면 스태프 계정이 로그인 루프에 빠진다.
+        if (res.status === 403) {
+          setState({ status: "forbidden" });
+          return;
+        }
+        if (res.status === 401) {
           setState({ status: "unauthorized" });
           return;
         }
@@ -60,6 +67,7 @@ export default function AdminLayout() {
   }, [eventId]);
 
   if (state.status === "loading") return null;
+  if (state.status === "forbidden") return <Navigate to="/staff" replace />;
   if (state.status === "unauthorized") {
     return (
       <Navigate

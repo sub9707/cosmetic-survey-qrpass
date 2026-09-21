@@ -7,8 +7,20 @@ import { Label } from "@/components/ui/label";
 
 interface Props {
   title: string;
-  /** 로그인 성공 후 이동할 기본 경로 (?next= 가 있으면 그쪽이 우선). */
+  /** 관리자로 로그인했을 때 이동할 기본 경로 (?next= 가 있으면 그쪽이 우선). */
   afterLoginPath: string;
+}
+
+/**
+ * 로그인 결과의 역할에 따라 도착지를 정한다.
+ *
+ * 스태프를 관리자 화면으로 보내면 /api/admin/* 이 403 을 주고, 그 화면이 다시
+ * 로그인으로 되돌려서 "로그인이 안 되는" 것처럼 보이는 무한 루프가 된다.
+ * 그래서 스태프는 ?next= 가 관리자 경로를 가리켜도 스태프 화면으로 보낸다.
+ */
+function destinationFor(role: string | undefined, next: string | null, adminPath: string): string {
+  if (role === "ADMIN") return next || adminPath;
+  return next && !next.startsWith("/admin") ? next : "/staff";
 }
 
 /**
@@ -40,7 +52,11 @@ export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: username.trim(), password }),
       });
-      const data = await response.json();
+      const data = (await response.json()) as {
+        success?: boolean;
+        status?: string;
+        staff?: { role?: string };
+      };
 
       if (!response.ok || !data.success) {
         // 로그인 시도는 IP 기준으로 제한된다 (RL_LOGIN) — 429 는 따로 안내한다.
@@ -52,13 +68,14 @@ export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
         setPending(false);
         return;
       }
+
+      navigate(destinationFor(data.staff?.role, searchParams.get("next"), afterLoginPath), {
+        replace: true,
+      });
     } catch {
       setError("로그인에 실패했어요. 잠시 후 다시 시도해주세요.");
       setPending(false);
-      return;
     }
-
-    navigate(searchParams.get("next") || afterLoginPath, { replace: true });
   }
 
   return (
