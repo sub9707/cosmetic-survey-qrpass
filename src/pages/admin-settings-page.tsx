@@ -7,10 +7,7 @@ import { useAdminEvent } from "@/client/hooks/use-admin-event";
 import {
   type EventPeriodState,
   formatKst,
-  formatKstDeadlineDay,
-  isoToKstDeadlineDate,
   isoToKstInput,
-  kstDeadlineDateToIso,
   kstInputToIso,
 } from "@/lib/utils/event-period";
 import { schoolAvailability } from "@/lib/utils/school-availability";
@@ -50,9 +47,9 @@ const AVAILABILITY_COPY = {
  * 입력은 모두 한국 시간(KST) 기준이고 저장은 ISO(UTC)다 — 변환은 lib/utils/event-period
  * 에서만 하며, 브라우저 타임존과 무관하게 동작한다(오프셋 +09:00 을 명시해 파싱).
  *
- * 대학별 마감은 시각이 아니라 **날짜**로 받는다. 저장값은 "다음 날 00:00 KST 부터 닫힘"인데
- * 운영자가 생각하는 건 "그 날까지"라서, 그 간극을 화면에서 흡수한다.
- * 비워두면 그 방향은 "제한 없음".
+ * 대학별 마감은 분 단위 시각으로 받는다 — 현장 운영상 "행사 당일 18시 마감"처럼
+ * 날짜 중간에 닫아야 하는 경우가 있다. 경계는 "그 시각이 되면 닫힘"(미만)이다.
+ * 비워두면 기한 제한이 없다.
  */
 export default function AdminSettingsPage() {
   const { event, schools: initialSchools } = useAdminEvent();
@@ -185,8 +182,9 @@ export default function AdminSettingsPage() {
       <section className="space-y-2">
         <h2 className="text-sm font-bold">대학별 모집 마감</h2>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          모든 시각은 한국 시간(KST) 기준이에요. 마감일로 지정한 날의 자정까지 참여할 수 있고,
-          다음 날 0시부터 닫힙니다. 마감일이 지나면 정원이 남아 있어도 참여가 막혀요(기간 우선).
+          모든 시각은 한국 시간(KST) 기준이고, <b className="font-semibold">그 시각이 되면 닫힙니다</b>.
+          하루 종일 받으려면 다음 날 00:00 으로 지정하세요 (예: 9월 29일까지 → 9월 30일 00:00).
+          마감 시각이 지나면 정원이 남아 있어도 참여가 막혀요(기간 우선).
         </p>
         {schools
           .filter((s) => s.active)
@@ -216,8 +214,7 @@ function SchoolRow({
   eventPeriodState: EventPeriodState;
   onSaved: (schools: AdminSchoolStat[]) => void;
 }) {
-  // 운영자는 "며칠까지 받는다"로 생각한다. 경계 시각(다음 날 00:00)은 화면에 드러내지 않는다.
-  const [endInput, setEndInput] = useState(isoToKstDeadlineDate(school.endAt));
+  const [endInput, setEndInput] = useState(isoToKstInput(school.endAt));
   const [capacity, setCapacity] = useState(String(school.capacity));
   const [saving, setSaving] = useState(false);
 
@@ -229,8 +226,7 @@ function SchoolRow({
     issuedCount: issued,
   });
   const badge = AVAILABILITY_COPY[availability];
-  const dirty =
-    endInput !== isoToKstDeadlineDate(school.endAt) || capacity !== String(school.capacity);
+  const dirty = endInput !== isoToKstInput(school.endAt) || capacity !== String(school.capacity);
 
   async function save() {
     const parsedCapacity = Number(capacity);
@@ -245,10 +241,7 @@ function SchoolRow({
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            endAt: kstDeadlineDateToIso(endInput),
-            capacity: parsedCapacity,
-          }),
+          body: JSON.stringify({ endAt: kstInputToIso(endInput), capacity: parsedCapacity }),
         },
       );
       const data = (await res.json()) as { success?: boolean; schools?: AdminSchoolStat[] };
@@ -273,17 +266,17 @@ function SchoolRow({
       </div>
       <p className="text-xs text-muted-foreground">
         {issued.toLocaleString()} / {school.capacity.toLocaleString()}명 발급 · 마감{" "}
-        {formatKstDeadlineDay(school.endAt)}
+        {formatKst(school.endAt)}
       </p>
 
       <div className="flex gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <Label htmlFor={`end-${school.code}`} className="text-xs font-bold">
-            마감일 (이 날까지)
+            마감 시각 (KST)
           </Label>
           <Input
             id={`end-${school.code}`}
-            type="date"
+            type="datetime-local"
             value={endInput}
             onChange={(e) => setEndInput(e.target.value)}
           />

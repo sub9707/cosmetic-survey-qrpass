@@ -122,6 +122,25 @@ adminRoutes.get("/events/:eventId/participants", async (c) => {
  * 대학별 발급 현황. linkCode(배포 URL용 불투명 코드)가 나가는 유일한 엔드포인트라
  * ADMIN 세션이 필수다 — requireAssignedEvent 가 역할까지 확인한다.
  */
+/**
+ * 현장 검색. 날짜 필터와 무관하게 행사 전체에서 찾는다 —
+ * 며칠 전에 등록한 참가자가 행사 당일 입구에 오기 때문이다.
+ *
+ * 이름·전화번호는 부분 일치로 찾는다 (암호문이라 SQL LIKE 가 아니라 Worker 에서
+ * 복호화하며 훑는다). 고객번호 4자리로도 찾을 수 있다.
+ */
+adminRoutes.get("/events/:eventId/search", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  // 한 글자도 받는다 — 한국어 성("김")만으로 훑는 게 현장에서 자연스럽다.
+  const q = (c.req.query("q") ?? "").trim();
+  if (!q) return c.json({ query: q, participants: [] });
+
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  return c.json({ query: q, participants: await participants.searchParticipants(g.event.id, q) });
+});
+
 adminRoutes.get("/events/:eventId/schools", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;

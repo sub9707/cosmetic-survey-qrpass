@@ -75,6 +75,11 @@ export interface ParticipantRepository {
     date: string,
     schoolCode?: string,
   ): Promise<AdminParticipantSummary[]>;
+  /**
+   * 현장 검색 — 날짜와 무관하게 행사 전체에서 이름/전화번호 부분 일치로 찾는다.
+   * 고객번호(4자리)로도 찾을 수 있다. 결과는 최신 등록순, 최대 100건.
+   */
+  searchParticipants(eventId: string, query: string): Promise<AdminParticipantSummary[]>;
   /** 그 날(KST) '입장 완료된' 참가자만 (스태프 입장 명단). checkedInAt 최신순. */
   listCheckedInByDate(
     eventId: string,

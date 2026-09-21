@@ -14,7 +14,12 @@ import type {
   ParticipantRepository,
   ResolvedSchool,
 } from "@/lib/db/repositories/types";
-import { decryptPii, encryptPii, hashPhoneForLookup } from "@/lib/security/pii";
+import {
+  decryptPii,
+  encryptPii,
+  hashPhoneForLookup,
+  normalizeForSearch,
+} from "@/lib/security/pii";
 import { normalizePhone } from "@/lib/utils/phone";
 import { todayDateString } from "@/lib/utils/date";
 import type { AdminDailyStat, AdminEventStats, AdminSchoolStat } from "@/types/admin";
@@ -42,6 +47,9 @@ function schoolFilter(schoolCode?: string) {
   return schoolCode ? eq(participantsTable.schoolCode, schoolCode) : undefined;
 }
 
+/** 현장 검색 결과 상한. 스태프가 눈으로 훑을 수 있는 범위로 자른다. */
+const SEARCH_LIMIT = 100;
+
 /** D1 결과에서 영향받은 행 수 */
 function changed(res: { meta?: { changes?: number } } | undefined): number {
   return res?.meta?.changes ?? 0;
@@ -51,6 +59,49 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
   const enc = (s: string) => encryptPii(piiKey, s);
   const dec = (s: string) => decryptPii(piiKey, s);
   const lookup = (s: string) => hashPhoneForLookup(piiKey, s);
+
+  /**
+   * 조회 결과 행 -> 관리자 화면용 요약. 복호화는 여기 한 곳에서만 하고,
+   * 입장 처리자 이름은 check_ins 최신 기록에서 한 번의 조회로 붙인다.
+   */
+  async function hydrate(
+    rows: (typeof participantsTable.$inferSelect)[],
+  ): Promise<AdminParticipantSummary[]> {
+    const byId = new Map<string, string>();
+    const ids = rows.filter((r) => r.checkedInAt).map((r) => r.id);
+    if (ids.length > 0) {
+      const logs = await db
+        .select({
+          participantId: checkInsTable.participantId,
+          staffName: staffTable.name,
+          at: checkInsTable.checkedInAt,
+        })
+        .from(checkInsTable)
+        .innerJoin(staffTable, eq(checkInsTable.staffId, staffTable.id))
+        .where(inArray(checkInsTable.participantId, ids));
+      const latestAt = new Map<string, string>();
+      for (const log of logs) {
+        if (!latestAt.has(log.participantId) || log.at >= (latestAt.get(log.participantId) as string)) {
+          latestAt.set(log.participantId, log.at);
+          byId.set(log.participantId, log.staffName);
+        }
+      }
+    }
+
+    return Promise.all(
+      rows.map(async (r) => ({
+        id: r.id,
+        schoolCode: r.schoolCode,
+        name: await dec(r.name),
+        phone: await dec(r.phone),
+        notificationStatus: r.notificationStatus,
+        checkedInAt: r.checkedInAt,
+        createdAt: r.createdAt,
+        qrImageUrl: r.qrImageUrl,
+        checkedInByName: r.checkedInAt ? (byId.get(r.id) ?? null) : null,
+      })),
+    );
+  }
 
   return {
     async createIfCapacityAvailable(input: ParticipantInput, qrToken: string, qrTokenHash: string) {
@@ -290,40 +341,60 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         )
         .orderBy(desc(participantsTable.createdAt));
 
-      const byId = new Map<string, string>();
-      const ids = rows.map((r) => r.id);
-      if (ids.length > 0) {
-        const logs = await db
-          .select({
-            participantId: checkInsTable.participantId,
-            staffName: staffTable.name,
-            at: checkInsTable.checkedInAt,
-          })
-          .from(checkInsTable)
-          .innerJoin(staffTable, eq(checkInsTable.staffId, staffTable.id))
-          .where(inArray(checkInsTable.participantId, ids));
-        const latestAt = new Map<string, string>();
-        for (const log of logs) {
-          if (!latestAt.has(log.participantId) || log.at >= (latestAt.get(log.participantId) as string)) {
-            latestAt.set(log.participantId, log.at);
-            byId.set(log.participantId, log.staffName);
-          }
-        }
+      return hydrate(rows);
+    },
+
+    /**
+     * 현장 검색 — 날짜와 무관하게 행사 전체에서 이름/전화번호 **부분 일치**로 찾는다.
+     *
+     * 이름·전화번호가 AES-GCM 암호문이라 SQL LIKE 가 불가능하므로, 행사 참가자를
+     * 모두 읽어 Worker 안에서 복호화하며 훑는다 (8,000명 기준 약 500ms CPU —
+     * Workers 유료 플랜의 30s 한도 안에서 충분하다).
+     *
+     * 불필요한 복호화를 줄이려고, 숫자만 입력하면 전화번호만 / 그 외에는 이름을 먼저 본다.
+     * 고객번호(4자리)는 id 에서 파생되므로 복호화 없이 SQL 로 먼저 걸러낸다.
+     */
+    async searchParticipants(eventId: string, query: string): Promise<AdminParticipantSummary[]> {
+      const raw = query.trim();
+      if (!raw) return [];
+
+      const needle = normalizeForSearch(raw);
+      const digits = raw.replace(/\D/g, "");
+      const digitsOnly = digits.length > 0 && digits === raw.replace(/[\s-]/g, "");
+
+      // 고객번호는 UUID 앞 4자리라 인덱스 없이도 SQL 한 번에 끝난다.
+      if (/^[A-Za-z0-9]{4}$/.test(raw)) {
+        const byCustomerNo = await db
+          .select()
+          .from(participantsTable)
+          .where(
+            and(
+              eq(participantsTable.eventId, eventId),
+              sql`upper(substr(${participantsTable.id}, 1, 4)) = ${raw.toUpperCase()}`,
+            ),
+          )
+          .limit(SEARCH_LIMIT);
+        if (byCustomerNo.length > 0) return hydrate(byCustomerNo);
       }
 
-      return Promise.all(
-        rows.map(async (r) => ({
-          id: r.id,
-          schoolCode: r.schoolCode,
-          name: await dec(r.name),
-          phone: await dec(r.phone),
-          notificationStatus: r.notificationStatus,
-          checkedInAt: r.checkedInAt,
-          createdAt: r.createdAt,
-          qrImageUrl: r.qrImageUrl,
-          checkedInByName: r.checkedInAt ? (byId.get(r.id) ?? null) : null,
-        })),
-      );
+      const rows = await db
+        .select()
+        .from(participantsTable)
+        .where(eq(participantsTable.eventId, eventId))
+        .orderBy(desc(participantsTable.createdAt));
+
+      const matched: typeof rows = [];
+      for (const row of rows) {
+        if (matched.length >= SEARCH_LIMIT) break;
+        // 숫자만 입력했으면 이름은 복호화조차 하지 않는다 (스캔 비용 절반).
+        if (digitsOnly) {
+          if ((await dec(row.phone)).includes(digits)) matched.push(row);
+          continue;
+        }
+        if (normalizeForSearch(await dec(row.name)).includes(needle)) matched.push(row);
+      }
+
+      return hydrate(matched);
     },
 
     async listCheckedInByDate(
@@ -346,18 +417,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         )
         .orderBy(desc(participantsTable.checkedInAt));
 
-      return Promise.all(
-        rows.map(async (r) => ({
-          id: r.id,
-          schoolCode: r.schoolCode,
-          name: await dec(r.name),
-          phone: await dec(r.phone),
-          notificationStatus: r.notificationStatus,
-          checkedInAt: r.checkedInAt,
-          createdAt: r.createdAt,
-          qrImageUrl: r.qrImageUrl,
-        })),
-      );
+      return hydrate(rows);
     },
 
     async manualCheckIn(participantId: string, staffId: string): Promise<AdminCheckInResult> {

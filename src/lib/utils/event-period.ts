@@ -55,10 +55,10 @@ export function formatKst(iso: string | null): string {
 }
 
 /**
- * 마감 시각(배타적 경계)을 "마지막으로 참여 가능한 날"로 표시한다.
+ * 고객 안내용 "마감된 날" 표기. 시:분은 감추고 날짜만 보여준다.
  *
- * 9/29 까지 모집이면 end 는 9/30 00:00 KST 로 저장된다 — 그대로 보여주면
- * "9월 30일 마감"으로 읽혀 하루가 어긋난다. 1ms 를 빼서 9/29 로 되돌린다.
+ * 경계가 배타적(그 시각이 되면 닫힘)이라 1ms 를 빼고 날짜를 읽는다 —
+ * 9/30 00:00 마감을 그대로 찍으면 "9월 30일 마감"으로 하루 어긋나 보인다.
  */
 export function formatKstDeadlineDay(iso: string | null): string {
   if (!iso) return "—";
@@ -69,29 +69,4 @@ export function formatKstDeadlineDay(iso: string | null): string {
     month: "long",
     day: "numeric",
   });
-}
-
-/**
- * 마감 시각(ISO, 배타적 경계) → `<input type="date">` 용 "마지막 참여 가능일"(KST, YYYY-MM-DD).
- *
- * 저장값은 "10/4 00:00 KST 부터 닫힘"이지만 운영자가 생각하는 건 "10/3까지"다.
- * 그 간극을 화면 앞단에서 없애기 위해 1ms 를 빼서 날짜로 되돌린다.
- */
-export function isoToKstDeadlineDate(iso: string | null): string {
-  if (!iso) return "";
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return "";
-  return new Date(ms - 1 + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
-/**
- * "마지막 참여 가능일"(KST, YYYY-MM-DD) → 마감 시각 ISO(UTC).
- * 그 날 23:59:59 까지 받으므로 다음 날 00:00 KST 를 경계로 저장한다.
- * 빈 값은 null(기한 없음).
- */
-export function kstDeadlineDateToIso(date: string): string | null {
-  if (!date) return null;
-  const ms = Date.parse(`${date}T00:00:00+09:00`);
-  if (Number.isNaN(ms)) return null;
-  return new Date(ms + 24 * 60 * 60 * 1000).toISOString();
 }

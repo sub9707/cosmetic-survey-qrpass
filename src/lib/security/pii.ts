@@ -88,3 +88,8 @@ export async function hashPhoneForLookup(keyHex: string, normalizedPhone: string
   const sig = await crypto.subtle.sign("HMAC", hmac, new TextEncoder().encode(normalizedPhone));
   return bytesToHex(new Uint8Array(sig));
 }
+
+/** 검색어/이름 비교용 정규화 — 공백을 없애고 유니코드 정규형과 대소문자를 맞춘다. */
+export function normalizeForSearch(text: string): string {
+  return text.normalize("NFC").replace(/\s+/g, "").toLowerCase();
+}
