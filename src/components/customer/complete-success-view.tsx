@@ -66,12 +66,16 @@ export function CompleteSuccessView({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center short:gap-4">
       <EventLogo name={eventName} logo={eventLogo} />
+      {/* 제출 직후에도, 알림톡 링크로 다시 들어와도 같은 화면이다 —
+          "보냈다"가 아니라 "발급됐다"로 말해야 두 경우 모두 자연스럽다. */}
       <div className="space-y-1.5 short:space-y-1">
         <p className="text-[clamp(22px,6.6cqw,36px)] leading-none font-extrabold tracking-tight text-event-primary">
-          발송 완료!
+          디지털 패스가
+          <br />
+          발급되었습니다
         </p>
         <p className="text-[clamp(14px,4cqw,21px)] font-semibold tracking-tight text-event-primary">
-          카카오톡으로 입장용 Fast Track 패스가 곧 도착해요.
+          카카오톡 알림톡을 확인해주세요.
         </p>
       </div>
 
@@ -112,6 +116,16 @@ export function CompleteSuccessView({
             {customerNo && (
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-[clamp(13px,3.6cqw,16px)] font-bold text-event-primary shadow-[0_1px_4px_-1px_oklch(0_0_0/10%)]">
                 고객번호 <span className="tracking-[0.14em]">{customerNo}</span>
+              </p>
+            )}
+
+            {/* 이 패스로 무엇을 해야 하는지가 화면의 핵심 행동이다. 입장 처리가 끝난
+                뒤에는 할 일이 없으므로 감춘다. */}
+            {!checkedIn && (
+              <p className="text-[clamp(12px,3.2cqw,15px)] leading-relaxed font-bold text-event-primary">
+                팝업 행사장 입구에서
+                <br />
+                스태프에게 이 화면을 제시해주세요.
               </p>
             )}
           </div>
