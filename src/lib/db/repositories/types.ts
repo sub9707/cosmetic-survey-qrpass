@@ -4,6 +4,8 @@ import type { AdminCheckInResult, CheckInResult } from "@/types/check-in";
 import type { AdminParticipantSummary, Participant, ParticipantInput } from "@/types/participant";
 import type { Staff } from "@/types/staff";
 import type { EventSummary } from "@/types/event";
+import type { EventStatus } from "@/lib/constants";
+import type { EventPeriod } from "@/lib/utils/event-period";
 
 /** 관리자 참여자 정보 수정 결과 */
 export type AdminParticipantUpdateResult =
@@ -17,6 +19,8 @@ export interface ResolvedSchool {
   name: string;
   capacity: number;
   issuedCount: number;
+  /** 이 채널의 모집 마감 시각 (ISO 8601 UTC). null 이면 기한 없음. */
+  endAt: string | null;
 }
 
 /** 설문 문항 하나에 대한 선택지별 응답 수 (문항 텍스트는 호출부에서 붙인다) */
@@ -99,8 +103,34 @@ export interface ParticipantRepository {
   getAnswerCounts(eventId: string, schoolCode?: string): Promise<AnswerCount[]>;
   /** KST 등록일 기준 일자별 참여/입장 인원 (최신일 먼저) */
   getDailyStats(eventId: string, schoolCode?: string): Promise<AdminDailyStat[]>;
-  /** 대학별 발급/입장 현황 (정원·잔여·배포 링크 코드 포함) */
+  /** 대학별 발급/입장 현황 (정원·잔여·마감일·배포 링크 코드 포함) */
   getSchoolStats(eventId: string): Promise<AdminSchoolStat[]>;
+  /** 대학별 모집 마감 시각/정원 수정 (관리자 설정 화면). */
+  updateSchoolSettings(
+    eventId: string,
+    code: string,
+    input: { endAt: string | null; capacity: number },
+  ): Promise<{ status: "UPDATED" | "NOT_FOUND" }>;
+}
+
+/** events 테이블에 저장된 행사 행. 문항/로고 등 정적 설정은 src/lib/data/event.ts 쪽에 있다. */
+export interface StoredEvent {
+  id: string;
+  slug: string;
+  name: string;
+  status: EventStatus;
+  startAt: string | null;
+  endAt: string | null;
+}
+
+/**
+ * 행사 메타 + 공개 기간. 기간은 관리자 화면에서 바꾸므로 정적 설정이 아니라 DB가 원본이다.
+ */
+export interface EventRepository {
+  findBySlug(slug: string): Promise<StoredEvent | null>;
+  findById(id: string): Promise<StoredEvent | null>;
+  /** 공개 시작/종료 시각을 갱신한다. null 은 "제한 없음". */
+  updatePeriod(eventId: string, period: EventPeriod): Promise<void>;
 }
 
 export interface StaffRepository {

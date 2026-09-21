@@ -6,6 +6,7 @@ import AdminLayout from "@/pages/admin-layout";
 import AdminLoginPage from "@/pages/admin-login-page";
 import AdminParticipantsPage from "@/pages/admin-participants-page";
 import AdminScanPage from "@/pages/admin-scan-page";
+import AdminSettingsPage from "@/pages/admin-settings-page";
 import AdminStatsPage from "@/pages/admin-stats-page";
 import EventCompletePage from "@/pages/event-complete-page";
 import EventLandingPage from "@/pages/event-landing-page";
@@ -46,6 +47,7 @@ export function App() {
         <Route path="participants" element={<AdminParticipantsPage />} />
         <Route path="check-ins" element={<AdminCheckInsPage />} />
         <Route path="scan" element={<AdminScanPage />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
       <Route path="/not-found" element={<NotFoundPage />} />
       <Route path="*" element={<Navigate to="/not-found" replace />} />

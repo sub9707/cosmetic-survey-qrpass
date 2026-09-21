@@ -12,9 +12,10 @@ export default function EventSurveyPage() {
   if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
   const { event, school } = state;
-  // 이 대학 정원이 이미 찬 상태로 설문 페이지에 직접 들어오는 걸 막는다 — 마지막 방어선은
-  // 항상 POST /api/participants(정원 원자적 재확인)지만, 여기서도 미리 랜딩으로 돌려보낸다.
-  if (school.isFull) return <Navigate to={ROUTES.eventSchool(event.slug, linkCode)} replace />;
+  // 기간 종료든 정원 마감이든 랜딩으로 돌려보낸다 — 안내 문구는 랜딩 한 곳이 책임진다.
+  if (school.availability !== "OPEN") {
+    return <Navigate to={ROUTES.eventSchool(event.slug, linkCode)} replace />;
+  }
 
   return (
     <PageContainer>

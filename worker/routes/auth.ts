@@ -3,11 +3,13 @@ import { verifyPassword } from "@/lib/auth/password";
 import { getRepositories } from "@/lib/db/provider";
 import { staffLoginSchema } from "@/lib/validation/staff";
 import type { Env } from "../env";
+import { rateLimit } from "../middleware/rate-limit";
 import { clearStaffSession, createStaffSession } from "../session";
 
 export const authRoutes = new Hono<{ Bindings: Env }>();
 
-authRoutes.post("/staff-login", async (c) => {
+// 비밀번호 대입 공격 방어. 사람이 로그인 폼을 쓰는 속도에는 영향이 없다.
+authRoutes.post("/staff-login", rateLimit("RL_LOGIN"), async (c) => {
   const parsed = staffLoginSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
     return c.json({ success: false, status: "INVALID_INPUT" }, 400);

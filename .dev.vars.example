@@ -2,4 +2,29 @@
 # openssl rand -hex 32  (또는 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
 JWT_SECRET=
 PII_ENCRYPTION_KEY=
+
+# mock = 콘솔 로그만. live 로 바꾸면 키/시크릿/PFID/템플릿ID 가 전부 있어야 하고,
+# 하나라도 비면 발송을 건너뛰고 FAILED 로 기록한다(등록 자체는 성공).
 KAKAO_MODE=mock
+
+# --- Solapi 알림톡 (secret) ---
+SOLAPI_API_KEY=
+SOLAPI_API_SECRET=
+
+# --- Solapi 식별자 (배포 시에는 wrangler.jsonc 의 vars) ---
+SOLAPI_PFID=
+SOLAPI_TEMPLATE_ID=
+SOLAPI_SENDER_PHONE=
+# "1" 이면 알림톡 실패 시 SMS/LMS 대체발송 (별도 과금). 기본 꺼짐.
+SOLAPI_ENABLE_SMS=0
+
+# 알림톡 버튼 URL 을 만들 절대 주소. 로컬은 비워두면 요청 Origin 을 쓴다.
+PUBLIC_BASE_URL=
+
+# --- Turnstile (봇 방지) ---
+# 비워두면 공개 등록 POST 에서 검증을 건너뛴다(개발용). 배포 시 반드시 채울 것.
+# 로컬 테스트는 Cloudflare 테스트 키를 쓴다 (사이트키 1x00000000000000000000AA = 항상 통과,
+# 시크릿 1x0000000000000000000000000000000AA).
+TURNSTILE_SECRET_KEY=
+# 위젯 사이트 키(공개값). 배포 시에는 wrangler.jsonc 의 vars.
+TURNSTILE_SITE_KEY=

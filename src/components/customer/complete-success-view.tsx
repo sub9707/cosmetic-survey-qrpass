@@ -118,11 +118,24 @@ export function CompleteSuccessView({
 
           <div className="border-t border-dashed border-event-primary/25 px-6 py-3 short:py-2.5">
             <p className="text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-event-primary/70">
-              모의 발송 모드 미리보기 — 실제 카카오 연동 시에는 카카오톡으로만 전달됩니다
+              이 화면을 캡처해두시거나, 카카오톡으로 받으신 링크로 다시 여실 수 있어요.
             </p>
           </div>
         </div>
       )}
+
+      {/* 알림톡은 번호 오입력·수신거부·채널 차단 등으로 못 받을 수 있다. 그때도 등록은
+          이미 끝났으므로, 현장에서 구제받을 수 있다는 걸 모든 참여자에게 알려준다. */}
+      <div className="w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left">
+        <p className="text-[clamp(11.5px,3cqw,14px)] font-bold text-foreground/80">
+          카카오톡 알림톡을 받지 못하셨나요?
+        </p>
+        <p className="mt-1 text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-muted-foreground">
+          이 화면이 보인다면 <b className="font-semibold text-foreground/70">신청은 이미 완료된 상태</b>예요.
+          알림톡이 도착하지 않았더라도 현장 스태프에게 말씀해주시면, 이름과 연락처를 확인한 뒤
+          입장을 도와드립니다.
+        </p>
+      </div>
     </div>
   );
 }

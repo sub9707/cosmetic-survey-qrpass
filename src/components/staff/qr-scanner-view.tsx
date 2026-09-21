@@ -37,8 +37,6 @@ function toastFromResponse(data: CheckInResponse): Toast {
       return { tone: "error", text: "다른 행사의 QR입니다" };
     case "INVALID_QR":
       return { tone: "error", text: "유효하지 않은 QR입니다" };
-    case "EXPIRED_QR":
-      return { tone: "error", text: "만료된 QR입니다" };
     default:
       return { tone: "error", text: "오류가 발생했어요. 다시 시도해주세요" };
   }

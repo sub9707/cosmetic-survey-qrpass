@@ -1,4 +1,5 @@
 import { Navigate, useParams } from "react-router-dom";
+import { EventClosedView } from "@/components/customer/event-closed-view";
 import { EventCtaButton } from "@/components/customer/event-cta-button";
 import { EventLogo } from "@/components/customer/event-logo";
 import { PageContainer } from "@/components/customer/page-container";
@@ -14,6 +15,21 @@ export default function EventLandingPage() {
   if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
   const { event, school } = state;
+
+  // 참여 불가 사유는 서버가 하나로 판정해 내려준다 (기간 > 정원 우선순위).
+  // 기간 종료/정원 마감 모두 같은 안내 화면이 문구만 바꿔 책임진다.
+  if (school.availability !== "OPEN") {
+    return (
+      <PageContainer footnote={school.name}>
+        <EventClosedView
+          event={event}
+          school={school}
+          beforeStart={event.periodState === "BEFORE"}
+        />
+      </PageContainer>
+    );
+  }
+
   const landingCta = event.copy?.landingCta ?? "설문조사 시작하기";
 
   return (
@@ -26,26 +42,9 @@ export default function EventLandingPage() {
         </div>
 
         <div className="px-5 md:px-8">
-          {school.isFull ? (
-            <div className="flex flex-col items-center gap-2.5">
-              <EventCtaButton
-                href={ROUTES.eventSurvey(event.slug, linkCode)}
-                variant="banner"
-                disabled
-              >
-                선착순 모집이 마감되었습니다
-              </EventCtaButton>
-              <p className="text-center text-[clamp(13px,3.4cqw,17px)] leading-relaxed text-muted-foreground">
-                {school.name} 배정 인원 {school.limit}명이 모두 마감되었어요.
-                <br />
-                다음 기회에 만나요!
-              </p>
-            </div>
-          ) : (
-            <EventCtaButton href={ROUTES.eventSurvey(event.slug, linkCode)} variant="banner">
-              {landingCta}
-            </EventCtaButton>
-          )}
+          <EventCtaButton href={ROUTES.eventSurvey(event.slug, linkCode)} variant="banner">
+            {landingCta}
+          </EventCtaButton>
         </div>
 
         {event.hero && (

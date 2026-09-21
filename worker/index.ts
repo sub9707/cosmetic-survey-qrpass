@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
+import { securityHeaders } from "./middleware/security-headers";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { checkInRoutes } from "./routes/check-in";
@@ -8,6 +9,8 @@ import { participantRoutes } from "./routes/participants";
 import { staffRoutes } from "./routes/staff";
 
 const app = new Hono<{ Bindings: Env }>();
+
+app.use("*", securityHeaders);
 
 app.route("/api/auth", authRoutes);
 app.route("/api/check-in", checkInRoutes);

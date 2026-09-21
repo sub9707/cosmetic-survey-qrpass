@@ -53,6 +53,11 @@ export const eventSchools = sqliteTable(
     name: text("name").notNull(),
     capacity: integer("capacity").notNull().default(250),
     issuedCount: integer("issued_count").notNull().default(0),
+    /**
+     * 이 채널의 모집 마감 시각 (ISO 8601 UTC, 경계는 미만). null 이면 기한 제한 없음.
+     * 학교마다 행사일이 달라 행사 전체 기간(events.start_at/end_at)과 별개로 둔다.
+     */
+    endAt: text("end_at"),
     sortOrder: integer("sort_order").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     createdAt: text("created_at").notNull().$defaultFn(isoNow),

@@ -1,0 +1,110 @@
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+interface Props {
+  title: string;
+  /** 로그인 성공 후 이동할 기본 경로 (?next= 가 있으면 그쪽이 우선). */
+  afterLoginPath: string;
+}
+
+/**
+ * 스태프/관리자 로그인 — 아이디와 비밀번호를 직접 입력한다.
+ *
+ * 데모 단계의 "버튼 한 번으로 고정 계정 로그인"을 대체한 것이다. 그 방식은
+ * 자격증명이 번들에 들어가 있어 누구나 관리자 화면에 들어올 수 있었다.
+ *
+ * 아이디가 틀렸는지 비밀번호가 틀렸는지 구분해서 알려주지 않는다 — 계정 존재
+ * 여부를 흘리지 않기 위함이고, 서버(POST /api/auth/staff-login)도 같은 이유로
+ * 둘 다 INVALID_CREDENTIALS 로만 응답한다.
+ */
+export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setPending(true);
+
+    try {
+      const response = await fetch("/api/auth/staff-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        // 로그인 시도는 IP 기준으로 제한된다 (RL_LOGIN) — 429 는 따로 안내한다.
+        setError(
+          data.status === "RATE_LIMITED"
+            ? "시도가 너무 잦아요. 1분 후 다시 시도해주세요."
+            : "아이디 또는 비밀번호가 올바르지 않아요.",
+        );
+        setPending(false);
+        return;
+      }
+    } catch {
+      setError("로그인에 실패했어요. 잠시 후 다시 시도해주세요.");
+      setPending(false);
+      return;
+    }
+
+    navigate(searchParams.get("next") || afterLoginPath, { replace: true });
+  }
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-muted/30 px-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={onSubmit} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="username" className="text-xs font-bold">
+                아이디
+              </Label>
+              <Input
+                id="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-bold">
+                비밀번호
+              </Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <Button type="submit" size="lg" className="h-12 w-full" disabled={pending}>
+              {pending ? "로그인 중..." : "로그인"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

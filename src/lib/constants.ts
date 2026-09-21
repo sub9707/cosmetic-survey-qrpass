@@ -20,7 +20,6 @@ export const CHECK_IN_STATUSES = [
   "ALREADY_CHECKED_IN",
   "INVALID_QR",
   "WRONG_EVENT",
-  "EXPIRED_QR",
   "UNAUTHORIZED",
   "SERVER_ERROR",
 ] as const;
@@ -32,12 +31,6 @@ export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 
 export const STAFF_SESSION_COOKIE = "staff_session";
 export const STAFF_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12시간 (근무 교대 기준)
-
-/** 데모 단계 전용 고정 계정 (seed 스크립트, memory 어댑터, 로그인 화면이 공유) */
-export const DEMO_STAFF_USERNAME = "staff1";
-export const DEMO_STAFF_PASSWORD = "staff1234";
-export const DEMO_ADMIN_USERNAME = "admin1";
-export const DEMO_ADMIN_PASSWORD = "admin12345";
 
 export const ROUTES = {
   /**
@@ -60,4 +53,5 @@ export const ROUTES = {
   adminEventParticipants: (eventId: string) => `/admin/${eventId}/participants`,
   adminEventCheckIns: (eventId: string) => `/admin/${eventId}/check-ins`,
   adminEventScan: (eventId: string) => `/admin/${eventId}/scan`,
+  adminEventSettings: (eventId: string) => `/admin/${eventId}/settings`,
 } as const;

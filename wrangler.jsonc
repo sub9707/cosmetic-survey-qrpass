@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
+  // 배포 대상 계정을 고정한다. 다른 계정으로 로그인돼 있으면 wrangler 가 거부하므로,
+  // 같은 이름의 빈 워커가 엉뚱한 계정에 생기는 사고를 막는다.
+  "account_id": "168f761750ac3f7d2043d100bd17d73a",
   "name": "mfc-survey-qrpass",
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-01",
@@ -18,7 +21,35 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers 내장 레이트 리미터. 별도 대시보드 리소스를 만들 필요가 없고
+  // namespace_id 는 이 Worker 안에서만 유일하면 된다 (한 번 정하면 바꾸지 말 것 —
+  // 바꾸면 카운터가 초기화된다). simple.period 는 10 또는 60 만 허용된다.
+  // 공개 퍼널(등록/조회)에는 IP 기준 제한을 걸지 않는다 — 대학 와이파이나 통신사 NAT
+  // 뒤에서는 수백 명이 같은 IP 로 보여서, 정상 참가자끼리 서로를 차단하게 된다.
+  // 봇 방어는 Turnstile 이 맡는다.
+  "ratelimits": [
+    // 로그인은 Turnstile 이 없고 대상도 소수(스태프/관리자)라 IP 제한을 유지한다.
+    // 이게 없으면 비밀번호 대입 공격을 막을 수단이 전혀 없다.
+    { "name": "RL_LOGIN", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    // 패스 폴링(2초 간격 = 분당 30). IP 가 아니라 participantId 로 세므로
+    // 같은 망에 몇 명이 있든 서로 영향을 주지 않는다. 폭주한 클라이언트만 막힌다.
+    { "name": "RL_STATUS", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } }
+  ],
   "vars": {
-    "KAKAO_MODE": "mock"
+    // live = Solapi 실발송. 등록 한 건마다 알림톡 비용이 발생한다.
+    "KAKAO_MODE": "live",
+    // 패스 페이지 절대 주소의 베이스. 승인 템플릿 버튼 URL 의 도메인과 같아야 한다.
+    "PUBLIC_BASE_URL": "https://mfc-survey-qrpass.runworks.workers.dev",
+    // Solapi 비밀이 아닌 식별자들 (키/시크릿은 `wrangler secret put` 으로)
+    "SOLAPI_PFID": "KA01PF260916010804099daDlbzFPvQl",
+    "SOLAPI_TEMPLATE_ID": "KA01TP2609160113056943azY5rw1tw3",
+    // 발신번호는 SMS/LMS 대체발송용. 대체발송을 안 쓰면 비워 둬도 된다.
+    "SOLAPI_SENDER_PHONE": "023229775",
+    // "1" 로 켜면 알림톡 실패 시 SMS/LMS 로 대체발송한다 (별도 과금).
+    "SOLAPI_ENABLE_SMS": "0",
+    // Turnstile 위젯 사이트 키(공개값, `0x4AAA...`). 시크릿은 `wrangler secret put TURNSTILE_SECRET_KEY`.
+    // ⚠️ 테스트 키(`1x...`)를 여기 넣지 말 것 — 항상 통과하므로 봇 방지가 무력화된다.
+    //    테스트 키는 .dev.vars(로컬) 전용이다.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAE-0alfFv8eKBRLS"
   }
 }

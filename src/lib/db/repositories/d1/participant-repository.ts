@@ -157,6 +157,15 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       return { status: "CREATED" as const, participant };
     },
 
+    async updateSchoolSettings(eventId, code, input) {
+      const res = await db
+        .update(eventSchoolsTable)
+        .set({ endAt: input.endAt, capacity: input.capacity })
+        .where(and(eq(eventSchoolsTable.eventId, eventId), eq(eventSchoolsTable.code, code)))
+        .run();
+      return { status: changed(res) > 0 ? ("UPDATED" as const) : ("NOT_FOUND" as const) };
+    },
+
     async findSchoolByLinkCode(eventId: string, linkCode: string): Promise<ResolvedSchool | null> {
       const [row] = await db
         .select({
@@ -164,6 +173,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
           name: eventSchoolsTable.name,
           capacity: eventSchoolsTable.capacity,
           issuedCount: eventSchoolsTable.issuedCount,
+          endAt: eventSchoolsTable.endAt,
         })
         .from(eventSchoolsTable)
         .where(
@@ -561,6 +571,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
           capacity: eventSchoolsTable.capacity,
           issued: eventSchoolsTable.issuedCount,
           active: eventSchoolsTable.active,
+          endAt: eventSchoolsTable.endAt,
           registered: sql<number>`count(${participantsTable.id})`,
           checkedIn: sql<number>`sum(case when ${participantsTable.checkedInAt} is not null then 1 else 0 end)`,
         })
@@ -585,6 +596,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         remaining: Math.max(0, Number(r.capacity) - Number(r.issued)),
         checkedIn: Number(r.checkedIn ?? 0),
         active: Boolean(r.active),
+        endAt: r.endAt,
       }));
     },
   };

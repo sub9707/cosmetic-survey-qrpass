@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CompleteSuccessView } from "@/components/customer/complete-success-view";
 import { ConsentDialog } from "@/components/customer/consent-dialog";
+import { TurnstileWidget } from "@/components/customer/turnstile-widget";
 import { EventCtaButton } from "@/components/customer/event-cta-button";
 import { EventLogo } from "@/components/customer/event-logo";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,24 +38,17 @@ interface CompleteFormProps {
   eventSlug: string;
   /** 배포 링크의 불투명 코드. 소속 대학 해석은 서버가 한다. */
   linkCode: string;
-  /** 화면 안내 문구에만 쓰는 대학명 (제출 payload에는 넣지 않는다). */
-  schoolName: string;
   eventName: string;
   eventLogo?: EventSummary["logo"];
   copy?: Partial<EventCopy>;
   /** 이 행사 문항 id 목록. 저장된 답변이 이 문항들을 전부 채웠는지 확인하는 데 쓴다. */
   questionIds: string[];
-  /**
-   * 이 페이지가 열린 시점에 이미 이 대학 정원이 마감됐는지 (survey 페이지 진입 이후
-   * 동시에 여러 명이 마지막 자리를 두고 경쟁하는 경우를 대비한 2차 필터링 — draft.md §10).
-   * 최종 확정은 항상 제출 시 서버(POST /api/participants)의 원자적 재확인이다.
-   */
-  initiallyFull: boolean;
+  /** Turnstile 사이트 키. null 이면 봇 방지 위젯 없이 동작한다(미설정 환경). */
+  turnstileSiteKey?: string | null;
 }
 
 type ViewState =
   | { kind: "form" }
-  | { kind: "full" }
   | {
       kind: "success";
       qrImageUrl: string | null;
@@ -65,12 +59,11 @@ type ViewState =
 export function CompleteForm({
   eventSlug,
   linkCode,
-  schoolName,
   eventName,
   eventLogo,
   copy,
   questionIds,
-  initiallyFull,
+  turnstileSiteKey = null,
 }: CompleteFormProps) {
   const navigate = useNavigate();
   const resultHeadline = copy?.resultHeadline ?? "설문이 완료되었어요!";
@@ -78,8 +71,10 @@ export function CompleteForm({
   const privacyConsentLabel = copy?.privacyConsentLabel ?? "[필수] 개인정보 수집 및 이용 동의";
   const marketingConsentLabel = copy?.marketingConsentLabel ?? "[선택] 마케팅 정보 수신 동의";
 
-  const [view, setView] = useState<ViewState>(initiallyFull ? { kind: "full" } : { kind: "form" });
+  const [view, setView] = useState<ViewState>({ kind: "form" });
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // 위젯이 없으면(키 미설정) 토큰도 없다 — 서버가 시크릿 유무로 최종 판단한다.
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   // 설문을 다 안 채우고 이 페이지에 직접 접근했거나(URL 직접 입력, 새로고침, 뒤로가기 등)
   // 답변이 유실/불완전한 경우 처음 페이지로 돌려보낸다.
@@ -111,21 +106,28 @@ export function CompleteForm({
     const response = await fetch("/api/participants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, eventSlug, linkCode, answers }),
+      body: JSON.stringify({ ...values, eventSlug, linkCode, answers, turnstileToken }),
     });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-      if (data.status === "SCHOOL_FULL") {
-        // 설문 진행 중 같은 대학의 다른 사람들이 마지막 자리를 채운 경우 — 마감 안내로 전환한다.
-        setView({ kind: "full" });
+      if (data.status === "SCHOOL_FULL" || data.status === "EVENT_CLOSED") {
+        // 설문을 채우는 동안 마지막 자리가 차거나 마감일이 지난 경우.
+        // 어느 쪽인지(그리고 우선순위)는 랜딩이 서버 판정으로 다시 그리므로 그리로 보낸다.
+        navigate(ROUTES.eventSchool(eventSlug, linkCode), { replace: true });
       } else if (data.status === "DUPLICATE_PHONE") {
         setSubmitError("이미 이 전화번호로 등록되어 있어요. 발급받은 카카오톡 패스를 확인해주세요.");
+      } else if (data.status === "RATE_LIMITED") {
+        setSubmitError("요청이 너무 잦아요. 잠시 후 다시 시도해주세요.");
+      } else if (data.status === "BOT_CHECK_FAILED") {
+        setSubmitError("자동 입력 방지 확인에 실패했어요. 새로고침 후 다시 시도해주세요.");
       } else if (data.status === "INVALID_SCHOOL") {
         setSubmitError("유효하지 않은 참여 링크예요. 커뮤니티에 안내된 링크로 다시 접속해주세요.");
       } else {
         setSubmitError("제출 중 문제가 발생했어요. 잠시 후 다시 시도해주세요.");
       }
+      // 토큰은 1회용이라 실패하면 무효다. 비워서 위젯이 새 토큰을 내도록 한다.
+      setTurnstileToken(null);
       return;
     }
 
@@ -144,22 +146,6 @@ export function CompleteForm({
       participantId: data.participantId ?? null,
       customerNo: data.customerNo ?? null,
     });
-  }
-
-  if (view.kind === "full") {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <EventLogo name={eventName} logo={eventLogo} />
-        <p className="mt-3 text-[clamp(20px,5.4cqw,28px)] font-bold tracking-tight text-event-primary">
-          선착순 모집이 마감되었어요
-        </p>
-        <p className="text-[clamp(13px,3.4cqw,17px)] leading-relaxed text-muted-foreground">
-          아쉽게도 {schoolName} 배정 인원이 모두 찼습니다.
-          <br />
-          다음 기회에 만나요!
-        </p>
-      </div>
-    );
   }
 
   if (view.kind === "success") {
@@ -281,6 +267,7 @@ export function CompleteForm({
       </div>
 
       <div className="space-y-2.5 short:space-y-1.5">
+        <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
         {submitError && (
           <p className="text-center text-[clamp(12px,3.2cqw,16px)] leading-relaxed text-destructive short:text-[clamp(11px,2.8cqw,13.5px)]">
             {submitError}

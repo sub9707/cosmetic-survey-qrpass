@@ -34,6 +34,8 @@ export function createD1StaffRepository(db: Db): StaffRepository {
           slug: eventsTable.slug,
           name: eventsTable.name,
           status: eventsTable.status,
+          startAt: eventsTable.startAt,
+          endAt: eventsTable.endAt,
         })
         .from(eventStaffTable)
         .innerJoin(eventsTable, eq(eventStaffTable.eventId, eventsTable.id))

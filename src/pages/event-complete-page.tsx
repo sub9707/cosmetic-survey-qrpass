@@ -11,18 +11,21 @@ export default function EventCompletePage() {
   if (state.status === "loading") return null;
   if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
-  const { event, school } = state;
+  const { event, school, turnstileSiteKey } = state;
+  if (school.availability !== "OPEN") {
+    return <Navigate to={ROUTES.eventSchool(event.slug, linkCode)} replace />;
+  }
+
   return (
     <PageContainer>
       <CompleteForm
         eventSlug={event.slug}
         linkCode={linkCode}
-        schoolName={school.name}
         eventName={event.name}
         eventLogo={event.logo}
         copy={event.copy}
         questionIds={event.questions.map((q) => q.id)}
-        initiallyFull={school.isFull}
+        turnstileSiteKey={turnstileSiteKey}
       />
     </PageContainer>
   );

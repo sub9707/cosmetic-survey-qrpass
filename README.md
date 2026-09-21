@@ -18,7 +18,7 @@
 
 ## 대학 커뮤니티별 배포 링크
 
-참여 신청은 **대학 커뮤니티별 전용 링크로만** 받는다. 학교마다 선착순 정원(기본 250명)이 따로 있고,
+참여 신청은 **대학 커뮤니티별 전용 링크로만** 받는다. 학교마다 선착순 정원과 모집 마감일이 따로 있고,
 링크 코드 없이 `/event/:slug` 로 들어오면 안내 페이지만 보여주고 참여를 막는다.
 
 ```
@@ -77,27 +77,88 @@ wrangler secret put PII_ENCRYPTION_KEY
 npm run deploy                             # vite build && wrangler deploy
 ```
 
-이후 커스텀 도메인을 연결(알림톡 버튼 URL 고정용). `KAKAO_MODE` 는 `wrangler.jsonc` 의 `vars` (현재 `mock`).
+### 알림톡(Solapi) 연동
 
-## DB 스키마 변경
-
-```bash
-npm run db:generate                        # schema.ts 변경분 → migrations/NNNN_*.sql
-npm run db:migrate:local                   # 로컬 적용
-npm run db:migrate                         # 원격(--remote) 적용
-```
-
-> drizzle-kit 은 자기 저널(`migrations/meta/_journal.json`) 기준으로 파일 번호를 매기는데,
-> 손으로 쓴 시드 파일(`0001_seed.sql`, `0004_seed_event_schools.sql`)은 저널에 없어서 번호가 겹칠 수 있다.
-> wrangler 는 **파일명 사전순**으로 적용하므로, 생성된 파일이 시드보다 앞 번호로 나오면
-> 파일명을 다음 번호로 바꾸고 저널의 `tag` 도 같이 수정할 것.
->
-> 테이블이 동시에 생성·삭제되면 drizzle-kit 이 "이름이 바뀐 건가?"를 되묻는 대화형 프롬프트를 띄운다.
-> 비대화형 환경에서는 추가(생성)와 삭제를 두 번에 나눠 generate 하면 프롬프트 없이 지나간다.
-
-## 검증
+`KAKAO_MODE` 를 `live` 로 바꾸면 Solapi 로 실제 발송한다. 키/시크릿/PFID/템플릿ID 중
+하나라도 비면 발송을 건너뛰고 `notification_status` 를 `FAILED` 로 남긴다 —
+mock 으로 폴백하면 보내지 않은 것을 `SENT` 로 기록하게 되어 재발송 대상을 놓치기 때문이다.
+어느 경우든 참가자 등록과 QR 발급은 그대로 성공한다.
 
 ```bash
-npm run typecheck   # tsconfig.json(SPA) + tsconfig.worker.json(Worker) 각각 tsc
-npm run lint
+wrangler secret put SOLAPI_API_KEY         # Solapi 콘솔 → 개발/연동 → API Key
+wrangler secret put SOLAPI_API_SECRET      # 발급 시 1회만 노출됨
 ```
+
+나머지는 비밀이 아니므로 `wrangler.jsonc` 의 `vars` 에 채운다.
+
+| 값 | 설명 |
+| --- | --- |
+| `SOLAPI_PFID` | 카카오 채널 연동 후 발급되는 발신프로필 ID (`KA01PF...`) |
+| `SOLAPI_TEMPLATE_ID` | 승인된 알림톡 템플릿 ID (`KA01TP...`) |
+| `SOLAPI_SENDER_PHONE` | 사전 등록·인증된 발신번호. SMS 대체발송용이라 안 쓰면 비워도 된다 |
+| `SOLAPI_ENABLE_SMS` | `1` 이면 알림톡 실패 시 SMS/LMS 대체발송 (별도 과금). 기본 꺼짐 |
+| `PUBLIC_BASE_URL` | 알림톡 버튼이 여는 절대 주소. **승인 템플릿에 등록한 도메인과 일치해야 한다** |
+
+> 승인 템플릿("Digital Pass가 발급되었어요")의 치환변수는 `#{이름}` `#{고객번호}` `#{PASS_ID}` 셋이다
+> (`src/lib/notify/solapi.ts` 의 `buildVariables()`). 버튼 URL 의 도메인은 템플릿에 박혀 있어
+> 발송 시 바꿀 수 없으므로, 배포 도메인이 바뀌면 템플릿을 다시 승인받아야 한다.
+
+알림톡은 QR 이미지가 아니라 **패스 페이지 링크**를 보낸다. QR 은 패스 페이지가
+`qr_token` 으로 즉석 렌더하므로 이미지 호스팅(R2 등)이 필요 없다.
+
+### 봇 방지 (Turnstile)
+
+Cloudflare 대시보드에서 Turnstile 위젯을 만들고:
+
+```bash
+wrangler secret put TURNSTILE_SECRET_KEY   # 위젯 시크릿 키
+```
+
+사이트 키(공개값)는 `wrangler.jsonc` 의 `vars.TURNSTILE_SITE_KEY` 에 넣는다.
+**둘 다 비어 있으면 검증과 위젯이 모두 비활성**이므로, 배포 시 반드시 채울 것.
+
+### 레이트 리밋
+
+`wrangler.jsonc` 의 `ratelimits` (Workers 내장 — 별도 리소스 생성 불필요).
+`namespace_id` 는 한 번 정하면 바꾸지 말 것(바꾸면 카운터가 초기화된다).
+
+**공개 퍼널(등록·조회)에는 IP 기준 제한을 두지 않는다.** 대학 와이파이나 통신사 NAT
+뒤에서는 수백 명이 같은 IP 로 보여서, 정상 참가자끼리 서로를 차단하게 되기 때문이다.
+그 자리를 Turnstile 이 대신한다 — 즉 **`TURNSTILE_SECRET_KEY` 가 봇 방어의 유일한 수단**이므로
+배포 환경에서 절대 비워두지 말 것 (비면 등록 때마다 에러 로그가 찍힌다).
+
+| 바인딩 | 대상 | 키 | 한도 |
+| --- | --- | --- | --- |
+| `RL_LOGIN` | `POST /api/auth/staff-login` | IP | 10회 / 60초 |
+| `RL_STATUS` | 패스 상태 폴링 | participantId | 60회 / 60초 |
+
+로그인은 Turnstile 이 없고 대상이 소수라 IP 제한을 유지한다 — 없으면 비밀번호 대입
+공격을 막을 수단이 사라진다. 폴링은 IP 가 아니라 참가자 단위로 세므로 같은 망에
+몇 명이 있든 서로 영향이 없다.
+
+### 행사 기간과 정원
+
+참여 가능 여부는 **기간과 정원을 함께** 보고 정한다 (`src/lib/utils/school-availability.ts`).
+서버가 한 번만 판정해 `school.availability` 로 내려주고, 화면 세 곳(랜딩/설문/완료)과
+등록 API 가 모두 그 값 하나를 쓴다.
+
+| 상태 | 뜻 | 화면 | `POST /api/participants` |
+| --- | --- | --- | --- |
+| `OPEN` | 참여 가능 | 정상 퍼널 | `REGISTERED` 200 |
+| `CLOSED_PERIOD` | 기간 종료(또는 시작 전) | 종료 안내 | `EVENT_CLOSED` 403 |
+| `FULL` | 선착순 정원 소진 | 마감 안내 | `SCHOOL_FULL` 409 |
+
+**기간이 정원보다 우선한다** — 마감일이 지났으면 정원이 남았든 찼든 "종료"만 보여준다.
+
+- **대학별 마감일/정원**: `event_schools.end_at` / `capacity`. 관리자 대시보드 → **설정** 탭에서 수정.
+  경계는 "미만"이라 10/3 마감이면 10/4 00:00 KST 부터 닫힌다.
+- **행사 전체 기간**: `events.start_at` / `end_at`. 평소엔 비워두고, 행사 전체를 한 번에
+  닫아야 할 때만 쓴다. 대학별 마감일보다 우선한다.
+
+이미 발급된 패스 조회와 현장 스캔 입장 처리는 기간·정원과 무관하게 계속 동작한다.
+
+## 계정
+
+데모 자동 로그인은 제거했고 아이디/비밀번호로만 로그인한다
+(`src/components/shared/staff-credentials-form.tsx`). 계정은 `staff` 테이블에 bcrypt 해시로
+저장되며, 비밀번호 변경 UI 는 아직 없다 — 바꾸려면 해시를 만들어 직접 UPDATE 해야 한다.

@@ -4,6 +4,8 @@ import { CHOICE_LABELS } from "@/lib/constants";
 import { EVENT } from "@/lib/data/event";
 import { getRepositories } from "@/lib/db/provider";
 import { todayDateString } from "@/lib/utils/date";
+import { eventPeriodState } from "@/lib/utils/event-period";
+import { eventPeriodSchema, schoolSettingsSchema } from "@/lib/validation/event";
 import { adminParticipantUpdateSchema } from "@/lib/validation/participant";
 import type { AdminQuestionStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
@@ -65,6 +67,46 @@ adminRoutes.get("/events", async (c) => {
   return c.json(await staff.listAssignedEvents(session.staffId));
 });
 
+/**
+ * 행사 공개 기간 조회. 고객 퍼널(랜딩/설문/등록)이 열려 있는 구간을 정한다.
+ * 값이 비어 있으면 "제한 없음" — 그 방향으로는 항상 열려 있다.
+ */
+adminRoutes.get("/events/:eventId/period", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const { events } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const row = await events.findById(g.event.id);
+  if (!row) return c.json({ success: false, status: "NOT_FOUND" }, 404);
+
+  return c.json({
+    success: true,
+    startAt: row.startAt,
+    endAt: row.endAt,
+    periodState: eventPeriodState({ startAt: row.startAt, endAt: row.endAt }),
+  });
+});
+
+adminRoutes.patch("/events/:eventId/period", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const parsed = eventPeriodSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ success: false, status: "INVALID_INPUT", issues: parsed.error.issues }, 400);
+  }
+
+  const { events } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  await events.updatePeriod(g.event.id, parsed.data);
+
+  return c.json({
+    success: true,
+    startAt: parsed.data.startAt,
+    endAt: parsed.data.endAt,
+    periodState: eventPeriodState(parsed.data),
+  });
+});
+
 adminRoutes.get("/events/:eventId/participants", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -85,6 +127,31 @@ adminRoutes.get("/events/:eventId/schools", async (c) => {
   if (g instanceof Response) return g;
   const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
   return c.json({ schools: await participants.getSchoolStats(g.event.id) });
+});
+
+/**
+ * 대학별 모집 마감일/정원 수정.
+ *
+ * 학교마다 행사일이 달라 마감일은 채널별로 둔다. 마감일이 지나면 정원이 남아 있어도
+ * 참여가 막히고(기간 우선), 마감일 전이면 정원이 찼을 때만 막힌다.
+ */
+adminRoutes.patch("/events/:eventId/schools/:code", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const code = c.req.param("code");
+  if (!SCHOOL_RE.test(code)) return c.json({ success: false, status: "INVALID_INPUT" }, 400);
+
+  const parsed = schoolSettingsSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ success: false, status: "INVALID_INPUT", issues: parsed.error.issues }, 400);
+  }
+
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const result = await participants.updateSchoolSettings(g.event.id, code, parsed.data);
+  if (result.status === "NOT_FOUND") return c.json({ success: false, ...result }, 404);
+
+  return c.json({ success: true, schools: await participants.getSchoolStats(g.event.id) });
 });
 
 adminRoutes.get("/events/:eventId/stats", async (c) => {

@@ -8,7 +8,13 @@ export type EventQueryState =
 
 export type EventSchoolQueryState =
   | { status: "loading" }
-  | { status: "ready"; event: EventDetail; school: SchoolCapacity }
+  | {
+      status: "ready";
+      event: EventDetail;
+      school: SchoolCapacity;
+      /** 등록 폼의 봇 방지 위젯용 공개 키. 미설정이면 null. */
+      turnstileSiteKey: string | null;
+    }
   | { status: "not-found" };
 
 function load<T>(url: string, setState: (s: T) => void, notFound: T, toState: (json: unknown) => T) {
@@ -70,8 +76,11 @@ export function useEventSchool(
       setState,
       { status: "not-found" },
       (json) => {
-        const { school, ...event } = json as EventDetail & { school: SchoolCapacity };
-        return { status: "ready", event, school };
+        const { school, turnstileSiteKey, ...event } = json as EventDetail & {
+          school: SchoolCapacity;
+          turnstileSiteKey: string | null;
+        };
+        return { status: "ready", event, school, turnstileSiteKey: turnstileSiteKey ?? null };
       },
     );
   }, [eventSlug, linkCode]);

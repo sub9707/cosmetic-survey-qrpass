@@ -50,4 +50,6 @@ export interface AdminSchoolStat {
   remaining: number;
   checkedIn: number;
   active: boolean;
+  /** 모집 마감 시각 (ISO 8601 UTC). null 이면 기한 없음. */
+  endAt: string | null;
 }

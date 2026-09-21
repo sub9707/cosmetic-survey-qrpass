@@ -1,4 +1,6 @@
 import type { ChoiceLabel, EventStatus } from "@/lib/constants";
+import type { EventPeriodState } from "@/lib/utils/event-period";
+import type { SchoolAvailability } from "@/lib/utils/school-availability";
 
 /** 이벤트별 커스텀 테마. 지정하지 않으면 기본(핑크) 테마 사용 */
 export interface EventTheme {
@@ -38,6 +40,12 @@ export interface EventSummary {
   slug: string;
   name: string;
   status: EventStatus;
+  /** 공개 시작 시각 (ISO 8601 UTC). null 이면 시작 제한 없음 */
+  startAt?: string | null;
+  /** 공개 종료 시각 (ISO 8601 UTC). null 이면 종료 제한 없음 */
+  endAt?: string | null;
+  /** 서버가 계산해 내려주는 현재 기간 상태. 클라이언트는 이 값만 보고 화면을 고른다. */
+  periodState?: EventPeriodState;
   theme?: EventTheme;
   copy?: Partial<EventCopy>;
   /** 텍스트 대신 쓸 로고 이미지. 지정하지 않으면 name을 텍스트로 렌더링한다. */
@@ -61,4 +69,11 @@ export interface SchoolCapacity {
   count: number;
   remaining: number;
   isFull: boolean;
+  /** 이 채널의 모집 마감 시각 (ISO 8601 UTC). null 이면 기한 없음. */
+  endAt: string | null;
+  /**
+   * 서버가 기간·정원을 함께 판정한 결과. 화면은 이 값 하나로 분기한다
+   * (기간이 정원보다 우선 — schoolAvailability 참고).
+   */
+  availability: SchoolAvailability;
 }
