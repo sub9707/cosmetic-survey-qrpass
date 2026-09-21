@@ -601,6 +601,78 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       return rows.map((r) => ({ questionId: r.questionId, choice: r.choice, count: Number(r.count) }));
     },
 
+    async getAnswerCountsByDate(eventId: string, schoolCode?: string) {
+      const d = kstDate(participantsTable.createdAt);
+      const rows = await db
+        .select({
+          date: d,
+          questionId: answersTable.questionId,
+          choice: answersTable.answer,
+          count: sql<number>`count(*)`,
+        })
+        .from(answersTable)
+        .innerJoin(participantsTable, eq(answersTable.participantId, participantsTable.id))
+        .where(and(eq(participantsTable.eventId, eventId), schoolFilter(schoolCode)))
+        .groupBy(d, answersTable.questionId, answersTable.answer)
+        .orderBy(d);
+      return rows.map((r) => ({
+        date: String(r.date),
+        questionId: r.questionId,
+        choice: r.choice,
+        count: Number(r.count),
+      }));
+    },
+
+    async getAnswerCountsBySchool(eventId: string) {
+      const rows = await db
+        .select({
+          schoolCode: participantsTable.schoolCode,
+          questionId: answersTable.questionId,
+          choice: answersTable.answer,
+          count: sql<number>`count(*)`,
+        })
+        .from(answersTable)
+        .innerJoin(participantsTable, eq(answersTable.participantId, participantsTable.id))
+        .where(eq(participantsTable.eventId, eventId))
+        .groupBy(participantsTable.schoolCode, answersTable.questionId, answersTable.answer);
+      return rows.map((r) => ({
+        schoolCode: r.schoolCode ?? "",
+        questionId: r.questionId,
+        choice: r.choice,
+        count: Number(r.count),
+      }));
+    },
+
+    /** 참여자 전체 내보내기용 — 설문 응답까지 붙인다. 기간 제한 없음. */
+    async listAllForExport(eventId: string, schoolCode?: string) {
+      const rows = await db
+        .select()
+        .from(participantsTable)
+        .where(and(eq(participantsTable.eventId, eventId), schoolFilter(schoolCode)))
+        .orderBy(desc(participantsTable.createdAt));
+      if (rows.length === 0) return [];
+
+      const answerRows = await db
+        .select({
+          participantId: answersTable.participantId,
+          questionId: answersTable.questionId,
+          answer: answersTable.answer,
+        })
+        .from(answersTable)
+        .innerJoin(participantsTable, eq(answersTable.participantId, participantsTable.id))
+        .where(and(eq(participantsTable.eventId, eventId), schoolFilter(schoolCode)));
+
+      const byParticipant = new Map<string, Record<string, string>>();
+      for (const a of answerRows) {
+        const bucket = byParticipant.get(a.participantId) ?? {};
+        bucket[a.questionId] = a.answer;
+        byParticipant.set(a.participantId, bucket);
+      }
+
+      const summaries = await hydrate(rows);
+      return summaries.map((p) => ({ ...p, answers: byParticipant.get(p.id) ?? {} }));
+    },
+
     async getDailyStats(eventId: string, schoolCode?: string): Promise<AdminDailyStat[]> {
       const d = kstDate(participantsTable.createdAt);
       const rows = await db

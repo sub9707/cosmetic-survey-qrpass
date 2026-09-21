@@ -106,6 +106,18 @@ export interface ParticipantRepository {
   getEventStats(eventId: string, schoolCode?: string): Promise<AdminEventStats>;
   /** 문항 id + 선택지별 응답 수 (문항 메타는 호출부에서 결합) */
   getAnswerCounts(eventId: string, schoolCode?: string): Promise<AnswerCount[]>;
+  /** KST 등록일 기준 · 문항 · 선택지별 응답 수 (내보내기용). 응답이 있는 날짜만 나온다. */
+  getAnswerCountsByDate(
+    eventId: string,
+    schoolCode?: string,
+  ): Promise<(AnswerCount & { date: string })[]>;
+  /** 대학 · 문항 · 선택지별 응답 수 (내보내기용). 개인 식별 정보는 포함하지 않는다. */
+  getAnswerCountsBySchool(eventId: string): Promise<(AnswerCount & { schoolCode: string })[]>;
+  /** 참여자 전체 + 문항별 응답 (내보내기용). 기간 제한 없음. */
+  listAllForExport(
+    eventId: string,
+    schoolCode?: string,
+  ): Promise<(AdminParticipantSummary & { answers: Record<string, string> })[]>;
   /** KST 등록일 기준 일자별 참여/입장 인원 (최신일 먼저) */
   getDailyStats(eventId: string, schoolCode?: string): Promise<AdminDailyStat[]>;
   /** 대학별 발급/입장 현황 (정원·잔여·마감일·배포 링크 코드 포함) */

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { CHOICE_LABELS } from "@/lib/constants";
 import { EVENT } from "@/lib/data/event";
 import { getRepositories } from "@/lib/db/provider";
+import { customerNoFromId } from "@/lib/utils/customer-no";
 import { todayDateString } from "@/lib/utils/date";
 import { eventPeriodState } from "@/lib/utils/event-period";
 import { eventPeriodSchema, schoolSettingsSchema } from "@/lib/validation/event";
@@ -26,8 +27,21 @@ function schoolQuery(c: Ctx): string | undefined {
   return raw;
 }
 
+/** ISO(UTC) -> 엑셀에서 읽기 쉬운 KST "YYYY-MM-DD HH:mm". */
+function kstDateTime(iso: string): string {
+  return new Date(Date.parse(iso) + 9 * 60 * 60 * 1000).toISOString().slice(0, 16).replace("T", " ");
+}
+
 function rateOf(part: number, total: number): string {
   return total > 0 ? `${((part / total) * 100).toFixed(1)}%` : "0.0%";
+}
+
+/** 쉼표·따옴표·줄바꿈이 든 값을 엑셀이 한 칸으로 읽도록 감싼다. */
+function cell(value: string | number | null | undefined): string {
+  const s = value === null || value === undefined ? "" : String(value);
+  const needsQuote =
+    s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r");
+  return needsQuote ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /** 한글이 깨지지 않도록 BOM + CRLF 로 내려준다 (엑셀). */
@@ -250,6 +264,144 @@ adminRoutes.get("/events/:eventId/schools.csv", async (c) => {
     c,
     `${g.event.slug}-schools-${todayDateString()}.csv`,
     "대학,발급,정원,잔여,입장,입장률",
+    rows,
+  );
+});
+
+/** 이 행사의 설문 문항 메타 (정적 설정). 순서대로. */
+function questionsOf(eventId: string) {
+  return eventId === EVENT.id
+    ? EVENT.questions.slice().sort((a, b) => a.order - b.order)
+    : [];
+}
+
+/**
+ * 일자별 × 문항별 응답 분포. 응답이 있는 날짜만 나온다(= 진행된 일자까지).
+ * 선택지 텍스트가 길어 열이 넓어지므로, 문항/선택지 텍스트는 별도 열로 둔다.
+ */
+adminRoutes.get("/events/:eventId/daily-answers.csv", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const school = schoolQuery(c);
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const counts = await participants.getAnswerCountsByDate(g.event.id, school);
+
+  const byKey = new Map(counts.map((a) => [`${a.date}:${a.questionId}:${a.choice}`, a.count]));
+  const dates = [...new Set(counts.map((a) => a.date))].sort();
+
+  const rows: string[] = [];
+  for (const date of dates) {
+    for (const q of questionsOf(g.event.id)) {
+      const per = CHOICE_LABELS.map((l) => byKey.get(`${date}:${q.id}:${l}`) ?? 0);
+      const total = per.reduce((sum, n) => sum + n, 0);
+      if (total === 0) continue; // 그 날 응답이 없는 문항은 줄을 만들지 않는다
+      rows.push(
+        [
+          cell(date),
+          cell(q.order),
+          cell(q.question.replace(/\n/g, " ")),
+          ...per.map(cell),
+          cell(total),
+        ].join(","),
+      );
+    }
+  }
+
+  const suffix = school ? `-${school}` : "";
+  return csvResponse(
+    c,
+    `${g.event.slug}-daily-answers${suffix}-${todayDateString()}.csv`,
+    "날짜,문항번호,문항,A,B,C,D,응답수",
+    rows,
+  );
+});
+
+/** 대학별 × 문항별 응답 분포. 개인 식별 정보는 포함하지 않는다. */
+adminRoutes.get("/events/:eventId/school-answers.csv", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const [counts, schools] = await Promise.all([
+    participants.getAnswerCountsBySchool(g.event.id),
+    participants.getSchoolStats(g.event.id),
+  ]);
+
+  const byKey = new Map(
+    counts.map((a) => [`${a.schoolCode}:${a.questionId}:${a.choice}`, a.count]),
+  );
+
+  const rows: string[] = [];
+  for (const school of schools) {
+    for (const q of questionsOf(g.event.id)) {
+      const per = CHOICE_LABELS.map((l) => byKey.get(`${school.code}:${q.id}:${l}`) ?? 0);
+      const total = per.reduce((sum, n) => sum + n, 0);
+      const rate = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(1)}%` : "0.0%");
+      rows.push(
+        [
+          cell(school.name),
+          cell(q.order),
+          cell(q.question.replace(/\n/g, " ")),
+          ...per.map(cell),
+          cell(total),
+          ...per.map((n) => cell(rate(n))),
+        ].join(","),
+      );
+    }
+  }
+
+  return csvResponse(
+    c,
+    `${g.event.slug}-school-answers-${todayDateString()}.csv`,
+    "대학,문항번호,문항,A,B,C,D,응답수,A비율,B비율,C비율,D비율",
+    rows,
+  );
+});
+
+/**
+ * 참여자 관리 데이터 전체 내보내기 (이름·연락처 포함).
+ *
+ * ⚠️ 개인정보가 평문으로 담긴 파일이 만들어진다. 내려받은 뒤 보관·공유에 주의할 것.
+ * 날짜 제한은 두지 않는다 — 행사 전체 명단이 필요한 용도라서다.
+ */
+adminRoutes.get("/events/:eventId/participants.csv", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+
+  const school = schoolQuery(c);
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const [list, schools] = await Promise.all([
+    participants.listAllForExport(g.event.id, school),
+    participants.getSchoolStats(g.event.id),
+  ]);
+  const schoolName = new Map(schools.map((s) => [s.code, s.name]));
+  const questions = questionsOf(g.event.id);
+
+  const rows = list.map((p) =>
+    [
+      cell(customerNoFromId(p.id)),
+      cell(p.name),
+      cell(p.phone),
+      cell(p.schoolCode ? (schoolName.get(p.schoolCode) ?? p.schoolCode) : ""),
+      cell(kstDateTime(p.createdAt)),
+      cell(p.notificationStatus),
+      cell(p.checkedInAt ? "입장" : "미입장"),
+      cell(p.checkedInAt ? kstDateTime(p.checkedInAt) : ""),
+      cell(p.checkedInByName ?? ""),
+      ...questions.map((q) => cell(p.answers[q.id] ?? "")),
+    ].join(","),
+  );
+
+  const header = [
+    "고객번호,이름,연락처,대학,등록일시,알림톡,입장여부,입장일시,처리스태프",
+    ...questions.map((q) => `Q${q.order}`),
+  ].join(",");
+  const suffix = school ? `-${school}` : "";
+  return csvResponse(
+    c,
+    `${g.event.slug}-participants${suffix}-${todayDateString()}.csv`,
+    header,
     rows,
   );
 });

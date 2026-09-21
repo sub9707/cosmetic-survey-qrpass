@@ -1,14 +1,12 @@
-import { Download } from "lucide-react";
 import { useState } from "react";
+import { AdminExportLinks } from "@/components/admin/admin-export-links";
 import {
   AdminSchoolLinks,
   AdminSchoolOverview,
 } from "@/components/admin/admin-school-overview";
 import { ALL_SCHOOLS, AdminSchoolFilter } from "@/components/admin/admin-school-filter";
-import { buttonVariants } from "@/components/ui/button";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
-import { cn } from "@/lib/utils";
 import type { AdminQuestionStat } from "@/types/admin";
 
 function StatTile({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -81,13 +79,6 @@ export default function AdminStatsPage() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold">대학별 발급 현황</h2>
-            <a
-              href={`/api/admin/events/${encodeURIComponent(event.id)}/schools.csv`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
-            >
-              <Download />
-              엑셀 다운로드
-            </a>
           </div>
           <AdminSchoolOverview schools={schoolStats} />
         </section>
@@ -151,6 +142,8 @@ export default function AdminStatsPage() {
           <AdminSchoolLinks eventSlug={event.slug} schools={schoolStats} />
         </section>
       )}
+
+      <AdminExportLinks eventId={event.id} school={school} />
     </div>
   );
 }

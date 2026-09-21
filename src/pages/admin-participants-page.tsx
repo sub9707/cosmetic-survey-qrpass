@@ -3,6 +3,10 @@ import { AdminParticipantCard } from "@/components/admin/admin-participant-card"
 import { AdminParticipantEditDialog } from "@/components/admin/admin-participant-edit-dialog";
 import { AdminSchoolSelect } from "@/components/admin/admin-school-filter";
 import { AdminSearchBox } from "@/components/admin/admin-search-box";
+import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
+import { buttonVariants } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
@@ -31,7 +35,20 @@ export default function AdminParticipantsPage() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-sm font-bold">참여자 관리</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-bold">참여자 관리</h2>
+        {/* 날짜 필터와 무관하게 행사 전체 명단을 받는다 (대학 필터만 반영). */}
+        <a
+          href={
+            `/api/admin/events/${encodeURIComponent(event.id)}/participants.csv` +
+            (school && school !== ALL_SCHOOLS ? `?school=${encodeURIComponent(school)}` : "")
+          }
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
+        >
+          <Download />
+          전체 명단
+        </a>
+      </div>
 
       <AdminSearchBox
         id="participants-search"

@@ -9,8 +9,14 @@ export type AdminSearchState =
 
 /** 한 글자부터 검색한다 — 성("김")만으로 훑는 경우가 실제로 많다. */
 const MIN_QUERY_LENGTH = 1;
-/** 타이핑 중 매 글자마다 조회하지 않도록 잠깐 기다린다. */
-const DEBOUNCE_MS = 300;
+/**
+ * 타이핑이 멈춘 뒤에만 조회한다.
+ *
+ * 쓰로틀이 아니라 디바운스인 이유: 중간 입력("김" -> "김서" -> "김서연")의 결과는
+ * 버려질 값이라 보낼 이유가 없다. 검색 한 번이 행사 참가자 전체를 복호화하며
+ * 훑으므로(8,000명 기준 약 500ms) 낭비 비용이 작지 않다.
+ */
+const DEBOUNCE_MS = 400;
 
 /**
  * 현장 검색 — 이름/전화번호 부분 일치, 고객번호 4자리로 행사 전체에서 찾는다.
@@ -25,13 +31,18 @@ export function useAdminSearch(eventId: string) {
   const [query, setQuery] = useState("");
   const [state, setState] = useState<AdminSearchState>({ status: "idle" });
   const latest = useRef(0);
+  /** 직전에 실제로 조회한 검색어. 앞뒤 공백만 바뀐 입력으로 다시 쏘지 않는다. */
+  const lastQuery = useRef<string | null>(null);
 
   useEffect(() => {
     const q = query.trim();
     if (q.length < MIN_QUERY_LENGTH) {
+      lastQuery.current = null;
       setState({ status: "idle" });
       return;
     }
+    // 같은 검색어면 이미 화면에 결과가 있다 — 다시 훑지 않는다.
+    if (q === lastQuery.current && state.status === "ready") return;
 
     setState({ status: "searching" });
     const seq = ++latest.current;
@@ -43,6 +54,7 @@ export function useAdminSearch(eventId: string) {
           if (seq !== latest.current) return;
           if (!res.ok) throw new Error("search failed");
           const data = (await res.json()) as { participants: AdminParticipantSummary[] };
+          lastQuery.current = q;
           setState({ status: "ready", participants: data.participants });
         })
         .catch(() => {
@@ -51,6 +63,8 @@ export function useAdminSearch(eventId: string) {
     }, DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
+  // state 는 중복 조회 판단에만 쓰므로 의존성에 넣지 않는다 (넣으면 매 응답마다 재실행된다).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, query]);
 
   const clear = useCallback(() => setQuery(""), []);
