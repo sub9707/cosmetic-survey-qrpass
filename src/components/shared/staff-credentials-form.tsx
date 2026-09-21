@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -9,6 +10,31 @@ interface Props {
   title: string;
   /** 관리자로 로그인했을 때 이동할 기본 경로 (?next= 가 있으면 그쪽이 우선). */
   afterLoginPath: string;
+  /** 아이디 기억하기 저장 키. 관리자/스태프 로그인이 서로 덮어쓰지 않도록 분리한다. */
+  rememberKey: string;
+}
+
+/**
+ * 아이디만 브라우저에 남긴다. 비밀번호는 절대 저장하지 않는다 —
+ * localStorage 는 같은 기기를 쓰는 누구나 읽을 수 있고 XSS 로도 새어나간다.
+ *
+ * 시크릿 창이나 저장소가 차단된 환경에서는 읽기/쓰기가 예외를 던지므로 모두 감싼다.
+ */
+function readRemembered(key: string): string {
+  try {
+    return window.localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeRemembered(key: string, username: string | null): void {
+  try {
+    if (username) window.localStorage.setItem(key, username);
+    else window.localStorage.removeItem(key);
+  } catch {
+    // 저장이 안 되는 환경이면 조용히 넘어간다 — 로그인 자체를 막을 이유가 없다.
+  }
 }
 
 /**
@@ -33,10 +59,12 @@ function destinationFor(role: string | undefined, next: string | null, adminPath
  * 여부를 흘리지 않기 위함이고, 서버(POST /api/auth/staff-login)도 같은 이유로
  * 둘 다 INVALID_CREDENTIALS 로만 응답한다.
  */
-export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
+export function StaffCredentialsForm({ title, afterLoginPath, rememberKey }: Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [username, setUsername] = useState("");
+  // 저장된 아이디가 있으면 채워두고 체크박스도 켜둔 상태로 시작한다.
+  const [username, setUsername] = useState(() => readRemembered(rememberKey));
+  const [remember, setRemember] = useState(() => readRemembered(rememberKey) !== "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -68,6 +96,9 @@ export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
         setPending(false);
         return;
       }
+
+      // 로그인에 성공한 아이디만 기억한다 (오타난 아이디가 남지 않도록).
+      writeRemembered(rememberKey, remember ? username.trim() : null);
 
       navigate(destinationFor(data.staff?.role, searchParams.get("next"), afterLoginPath), {
         replace: true,
@@ -113,6 +144,11 @@ export function StaffCredentialsForm({ title, afterLoginPath }: Props) {
                 required
               />
             </div>
+
+            <Label className="gap-2 text-sm font-normal">
+              <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+              아이디 기억하기
+            </Label>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
