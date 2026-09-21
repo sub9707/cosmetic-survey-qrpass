@@ -15,6 +15,12 @@ interface Props {
   customerNo: string | null;
   /** 페이지 진입 시점에 이미 입장 처리된 경우 (새로고침·URL 직접 접근) — 오버레이만 즉시 표시하고 alert는 띄우지 않는다. */
   initialCheckedIn?: boolean;
+  /**
+   * QR 카드를 보여줄지. 설문 제출 직후 화면에서는 false —
+   * 참가자가 이 페이지를 캡처해 쓰지 않고 카카오톡 알림톡을 열도록 유도한다.
+   * (패스는 알림톡 링크로 들어온 페이지에서만 보여준다.)
+   */
+  showQr?: boolean;
 }
 
 /**
@@ -29,11 +35,13 @@ export function CompleteSuccessView({
   participantId,
   customerNo,
   initialCheckedIn = false,
+  showQr = true,
 }: Props) {
   const [checkedIn, setCheckedIn] = useState(initialCheckedIn);
 
   useEffect(() => {
-    if (!participantId || checkedIn) return;
+    // QR 을 안 보여주는 화면에서는 입장 여부를 감시할 이유가 없다.
+    if (!showQr || !participantId || checkedIn) return;
     let cancelled = false;
     const startedAt = Date.now();
 
@@ -61,7 +69,7 @@ export function CompleteSuccessView({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [participantId, checkedIn]);
+  }, [showQr, participantId, checkedIn]);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center short:gap-4">
@@ -79,7 +87,7 @@ export function CompleteSuccessView({
         </p>
       </div>
 
-      {qrImageUrl && (
+      {showQr && qrImageUrl && (
         // 탑승권 스타일 패스 카드: 연한 브랜드 배경 위에 QR을 흰색 "칩"으로 띄우고,
         // 점선 스텁 아래에 미리보기 안내를 부차 정보로 둔다 (전체 위계: 로고 > QR > 고객번호 > 안내문).
         <div className="w-full overflow-hidden rounded-2xl border border-event-primary/15 bg-event-primary-soft/70">

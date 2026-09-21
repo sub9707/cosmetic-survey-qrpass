@@ -47,14 +47,7 @@ interface CompleteFormProps {
   turnstileSiteKey?: string | null;
 }
 
-type ViewState =
-  | { kind: "form" }
-  | {
-      kind: "success";
-      qrImageUrl: string | null;
-      participantId: string | null;
-      customerNo: string | null;
-    };
+type ViewState = { kind: "form" } | { kind: "sent" };
 
 export function CompleteForm({
   eventSlug,
@@ -133,29 +126,21 @@ export function CompleteForm({
 
     clearSurveyAnswers(eventSlug, linkCode);
 
-    // 원래는 카카오톡 알림톡으로 QR을 받는 흐름이지만, 개발/모의(mock) 단계에서는
-    // 알림톡을 기다리지 않고 곧바로 QR 확인 페이지로 이동한다.
-    if (data.participantId) {
-      navigate(ROUTES.eventPass(eventSlug, data.participantId), { replace: true });
-      return;
-    }
-
-    setView({
-      kind: "success",
-      qrImageUrl: data.qrImageUrl ?? null,
-      participantId: data.participantId ?? null,
-      customerNo: data.customerNo ?? null,
-    });
+    // 여기서 QR 을 바로 보여주지 않는다 — 참가자가 이 화면을 캡처해 쓰지 않고
+    // 카카오톡 알림톡을 열게 해야, 현장에서 패스를 다시 찾기 쉽다.
+    // QR 은 알림톡 버튼으로 들어가는 패스 페이지에서만 보여준다.
+    setView({ kind: "sent" });
   }
 
-  if (view.kind === "success") {
+  if (view.kind === "sent") {
     return (
       <CompleteSuccessView
         eventName={eventName}
         eventLogo={eventLogo}
-        qrImageUrl={view.qrImageUrl}
-        participantId={view.participantId}
-        customerNo={view.customerNo}
+        qrImageUrl={null}
+        participantId={null}
+        customerNo={null}
+        showQr={false}
       />
     );
   }
