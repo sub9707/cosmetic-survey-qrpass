@@ -11,7 +11,7 @@ import { EventLogo } from "@/components/customer/event-logo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MARKETING_CONSENT, PRIVACY_CONSENT, PRIVACY_POLICY_URL } from "@/lib/consent-terms";
+import { PRIVACY_CONSENT } from "@/lib/consent-terms";
 import { ROUTES } from "@/lib/constants";
 import { formatPhone } from "@/lib/utils/phone";
 import {
@@ -62,7 +62,6 @@ export function CompleteForm({
   const resultHeadline = copy?.resultHeadline ?? "설문이 완료되었어요!";
   const resultSubline = copy?.resultSubline ?? "입장권을 받기 위해 아래 정보를 입력해주세요.";
   const privacyConsentLabel = copy?.privacyConsentLabel ?? "[필수] 개인정보 수집 및 이용 동의";
-  const marketingConsentLabel = copy?.marketingConsentLabel ?? "[선택] 마케팅 정보 수신 동의";
 
   const [view, setView] = useState<ViewState>({ kind: "form" });
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -85,6 +84,8 @@ export function CompleteForm({
     formState: { errors, isSubmitting },
   } = useForm<ParticipantFormInput>({
     resolver: zodResolver(participantFormSchema),
+    // marketingAgreed: 화면에서는 뺐지만(2026-09-22 바이오던스가 마케팅 목적으로 수집 안 함)
+    // 스키마/DB 는 그대로 두었으므로 항상 false 로 채워 보낸다.
     defaultValues: { name: "", phone: "", privacyAgreed: false, marketingAgreed: false },
   });
 
@@ -207,7 +208,8 @@ export function CompleteForm({
         대기표 없이 즉시 입장 가능합니다.
       </p>
 
-      {/* 약관 카드: 입력 카드와 톤을 구분해(테두리만) 정보 성격이 다름을 보여준다. */}
+      {/* 약관 카드: 입력 카드와 톤을 구분해(테두리만) 정보 성격이 다름을 보여준다.
+          수집한 연락처는 팝업 입장권 알림톡 발송에만 쓰므로 필수 동의 한 줄만 둔다. */}
       <div className="space-y-3 rounded-2xl border border-border p-4 short:space-y-2 short:p-3">
         <Controller
           control={control}
@@ -227,28 +229,6 @@ export function CompleteForm({
             {errors.privacyAgreed.message}
           </p>
         )}
-        <Controller
-          control={control}
-          name="marketingAgreed"
-          render={({ field }) => (
-            <div className="flex items-center justify-between gap-2">
-              <Label className="gap-2 text-[clamp(12.5px,3.3cqw,17px)] font-medium short:text-[clamp(11.5px,3cqw,14.5px)]">
-                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                {marketingConsentLabel}
-              </Label>
-              <ConsentDialog doc={MARKETING_CONSENT} />
-            </div>
-          )}
-        />
-        {/* TODO(consent-todo.md): 목업 링크 — 바이오던스 확인 전까지 미확정 */}
-        <a
-          href={PRIVACY_POLICY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block text-center text-[clamp(11.5px,2.9cqw,14px)] text-muted-foreground underline underline-offset-2 short:text-[clamp(10px,2.6cqw,12.5px)]"
-        >
-          개인정보처리방침 보기
-        </a>
       </div>
 
       <div className="space-y-2.5 short:space-y-1.5">

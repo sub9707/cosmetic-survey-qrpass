@@ -3,8 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="행사 QR 입장·설문 플랫폼" />
-    <link rel="icon" href="/favicon.ico" />
+    <title>My First Collagen</title>
+    <meta name="description" content="나에게 맞는 콜라겐 루틴을 찾고, 팝업 현장에서 대기 없이 입장하세요." />
+    <meta name="theme-color" content="#EC3E72" />
+
+    <!-- 파비콘 / 홈 화면 앱 아이콘 -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/app-icon-512.png" />
+    <link rel="apple-touch-icon" href="/app-icon-512.png" />
+    <meta name="apple-mobile-web-app-title" content="MFC" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- 공유 미리보기 (카카오톡/인스타 등). og:image 는 절대 URL 이어야 크롤러가 읽는다. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="My First Collagen" />
+    <meta property="og:title" content="My First Collagen" />
+    <meta
+      property="og:description"
+      content="나에게 맞는 콜라겐 루틴을 찾고, 팝업 현장에서 대기 없이 입장하세요."
+    />
+    <meta property="og:url" content="https://mfc-survey-qrpass.runworks.workers.dev/" />
+    <meta
+      property="og:image"
+      content="https://mfc-survey-qrpass.runworks.workers.dev/MFC-OG.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="631" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <link
       rel="preload"
       href="/fonts/PretendardVariable.woff2"
@@ -12,7 +39,6 @@
       type="font/woff2"
       crossorigin
     />
-    <title>QR Pass</title>
   </head>
   <body class="min-h-full flex flex-col">
     <div id="root" class="contents"></div>
