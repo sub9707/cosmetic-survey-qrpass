@@ -75,6 +75,13 @@ export interface ParticipantRepository {
     date: string,
     schoolCode?: string,
   ): Promise<AdminParticipantSummary[]>;
+  /** 참여자 관리 — 등록일과 무관한 행사(또는 대학) 전체 명단을 최신 등록순으로 페이지 단위 조회. page 는 1부터. */
+  listPaged(
+    eventId: string,
+    page: number,
+    pageSize: number,
+    schoolCode?: string,
+  ): Promise<{ participants: AdminParticipantSummary[]; total: number }>;
   /**
    * 현장 검색 — 날짜와 무관하게 행사 전체에서 이름/전화번호 부분 일치로 찾는다.
    * 고객번호(4자리)로도 찾을 수 있다. 결과는 최신 등록순, 최대 100건.

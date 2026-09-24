@@ -344,6 +344,29 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       return hydrate(rows);
     },
 
+    async listPaged(
+      eventId: string,
+      page: number,
+      pageSize: number,
+      schoolCode?: string,
+    ): Promise<{ participants: AdminParticipantSummary[]; total: number }> {
+      const where = and(eq(participantsTable.eventId, eventId), schoolFilter(schoolCode));
+      const [countRow] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(participantsTable)
+        .where(where);
+      // 같은 시각 등록자가 있어도 페이지 경계가 흔들리지 않도록 id 로 한 번 더 정렬한다.
+      const rows = await db
+        .select()
+        .from(participantsTable)
+        .where(where)
+        .orderBy(desc(participantsTable.createdAt), desc(participantsTable.id))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize);
+
+      return { participants: await hydrate(rows), total: Number(countRow?.count ?? 0) };
+    },
+
     /**
      * 현장 검색 — 날짜와 무관하게 행사 전체에서 이름/전화번호 **부분 일치**로 찾는다.
      *

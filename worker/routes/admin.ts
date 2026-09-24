@@ -132,6 +132,24 @@ adminRoutes.get("/events/:eventId/participants", async (c) => {
   return c.json({ event: g.event, date, school: school ?? null, participants: list });
 });
 
+const PAGE_SIZE_DEFAULT = 20;
+const PAGE_SIZE_MAX = 100;
+
+/** 참여자 관리 — 등록일과 무관하게 대학별(또는 전체) 명단을 페이지 단위로. */
+adminRoutes.get("/events/:eventId/participants/paged", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "", 10) || 1);
+  const pageSize = Math.min(
+    PAGE_SIZE_MAX,
+    Math.max(1, Number.parseInt(c.req.query("pageSize") ?? "", 10) || PAGE_SIZE_DEFAULT),
+  );
+  const school = schoolQuery(c);
+  const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
+  const result = await participants.listPaged(g.event.id, page, pageSize, school);
+  return c.json({ page, pageSize, total: result.total, participants: result.participants });
+});
+
 /**
  * 대학별 발급 현황. linkCode(배포 URL용 불투명 코드)가 나가는 유일한 엔드포인트라
  * ADMIN 세션이 필수다 — requireAssignedEvent 가 역할까지 확인한다.
