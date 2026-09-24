@@ -153,9 +153,10 @@ export function CompleteSuccessView({
           카카오톡 알림톡을 받지 못하셨나요?
         </p>
         <p className="mt-1 text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-muted-foreground">
-          이 화면이 보인다면 <b className="font-semibold text-foreground/70">신청은 이미 완료된 상태</b>예요.
-          알림톡이 도착하지 않았더라도 현장 스태프에게 말씀해주시면, 이름과 연락처를 확인한 뒤
-          입장을 도와드립니다.
+          알림톡은 보통 바로 도착하지만, 최대 1~2분 정도 늦어질 수 있어요. 그 이후에도 오지
+          않는다면 걱정하지 마세요. 이 화면이 보인다면{" "}
+          <b className="font-semibold text-foreground/70">신청은 이미 완료된 상태</b>예요. 현장
+          스태프에게 이름과 연락처를 말씀해주시면 확인 후 입장을 도와드립니다.
         </p>
       </div>
     </div>

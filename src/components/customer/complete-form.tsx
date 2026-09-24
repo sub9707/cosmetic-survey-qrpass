@@ -239,10 +239,20 @@ export function CompleteForm({
           </p>
         )}
         <EventCtaButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "처리 중..." : "카카오톡으로 Fast Track 패스 받기"}
+          {isSubmitting ? "카카오톡 패스 발송 중..." : "카카오톡으로 Fast Track 패스 받기"}
         </EventCtaButton>
+        {/* 응답은 알림톡 발송이 끝난 뒤에 오므로, 한동안 요청이 없던 뒤의 첫 신청은
+            몇 초 걸릴 수 있다. 그 사이 참가자가 새로고침하거나 창을 닫지 않도록 안내한다. */}
         <p className="text-center text-[clamp(11px,2.9cqw,15px)] font-medium text-event-primary short:text-[clamp(10px,2.6cqw,12.5px)]">
-          *입장용 바코드가 포함된 카카오톡 알림톡이 즉시 발송됩니다.
+          {isSubmitting ? (
+            <>
+              잠시만 기다려주세요. 발송까지 몇 초 걸릴 수 있어요.
+              <br />
+              화면을 닫거나 새로고침하지 마세요.
+            </>
+          ) : (
+            "*입장용 바코드가 포함된 카카오톡 알림톡이 즉시 발송됩니다."
+          )}
         </p>
       </div>
     </form>
