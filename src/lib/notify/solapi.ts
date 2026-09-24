@@ -3,6 +3,13 @@ import type { NotificationPayload, NotificationSender } from "@/lib/notify/provi
 
 const SOLAPI_SEND_URL = "https://api.solapi.com/messages/v4/send";
 
+/**
+ * 발송 요청 응답 대기 상한. 등록 응답이 이 호출을 기다리므로, Solapi 가 응답을 늦게 주거나
+ * 아예 안 주면(2026-09-24 실제 발생) 참가자 화면이 "처리 중..."에서 멈춘다.
+ * 넘기면 FAILED 로 기록한다 — 이 경우 알림톡은 실제로는 늦게 도착할 수 있다.
+ */
+const SOLAPI_TIMEOUT_MS = 8000;
+
 /** live 발송에 반드시 있어야 하는 설정. 하나라도 비면 발송기를 만들지 않는다. */
 export interface SolapiConfig {
   apiKey: string;
@@ -100,6 +107,7 @@ export function createSolapiSender(config: SolapiConfig): NotificationSender {
             Authorization: await authorizationHeader(config.apiKey, config.apiSecret),
           },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(SOLAPI_TIMEOUT_MS),
         });
 
         if (!res.ok) {
