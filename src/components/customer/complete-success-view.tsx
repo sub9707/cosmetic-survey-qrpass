@@ -146,15 +146,13 @@ export function CompleteSuccessView({
         </div>
       )}
 
-      {/* 알림톡은 번호 오입력·수신거부·채널 차단 등으로 못 받을 수 있다. 그때도 등록은
-          이미 끝났으므로, 현장에서 구제받을 수 있다는 걸 모든 참여자에게 알려준다. */}
       <div className="w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left">
         <p className="text-[clamp(11.5px,3cqw,14px)] font-bold text-foreground/80">
           카카오톡 알림톡을 받지 못하셨나요?
         </p>
         <p className="mt-1 text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-muted-foreground">
           알림톡은 보통 바로 도착하지만, 최대 1~2분 정도 늦어질 수 있어요. 그 이후에도 오지
-          않는다면 걱정하지 마세요. 이 화면이 보인다면{" "}
+          않더라도 걱정하지 마세요. 이 화면이 보인다면{" "}
           <b className="font-semibold text-foreground/70">신청은 이미 완료된 상태</b>예요. 현장
           스태프에게 이름과 연락처를 말씀해주시면 확인 후 입장을 도와드립니다.
         </p>
