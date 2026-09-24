@@ -137,27 +137,15 @@ participantRoutes.post("/", async (c) => {
   const customerNo = customerNoFromId(participant.id);
   const passUrl = passUrlFor(c.env, c.req.url, event.slug, participant.id);
 
-  // 알림톡은 응답 뒤에 보낸다. Solapi 는 CF 밖 서버라 isolate 첫 요청에서 연결 수립 비용이
-  // 크게 붙는데, 이를 기다리면 참가자가 "처리 중..."에서 알림톡 도착 때까지 멈춰 있게 된다.
-  // 등록은 위에서 이미 커밋됐고(상태 PENDING), 발송 결과는 끝나는 대로 SENT/FAILED 로 갱신한다.
-  c.executionCtx.waitUntil(
-    getNotificationSender(c.env)
-      .send({ participant, qrToken, passUrl, customerNo, eventName: event.name })
-      .catch(() => ({ status: "FAILED" as const }))
-      .then((r) => participants.updateNotificationStatus(participant.id, r.status))
-      .catch((err) => {
-        console.error(
-          `[notify] 발송 상태 기록 실패 (participant=${participant.id}):`,
-          err instanceof Error ? err.message : err,
-        );
-      }),
-  );
+  const notifyResult = await getNotificationSender(c.env)
+    .send({ participant, qrToken, passUrl, customerNo, eventName: event.name })
+    .catch(() => ({ status: "FAILED" as const }));
+  await participants.updateNotificationStatus(participant.id, notifyResult.status);
 
   return c.json({
     success: true,
     status: "REGISTERED",
-    // 발송은 응답 이후에 끝나므로 이 시점에는 항상 PENDING 이다.
-    notificationStatus: "PENDING" as const,
+    notificationStatus: notifyResult.status,
     participantId: participant.id,
     customerNo,
     // QR 은 모드와 무관하게 항상 내려준다 (제출 직후 화면이 곧바로 패스를 보여준다).
