@@ -8,12 +8,15 @@ export type ChoiceLabel = (typeof CHOICE_LABELS)[number];
 /** 문항 수 — 문항 목록(questions.ts)과 DB 컬럼(q1~q5)이 이 값에 맞춰져 있다. */
 export const PUBLIC_SURVEY_QUESTION_COUNT = 5;
 
-/** 최다 선택 라벨별 결과 루틴명. DB `result` 컬럼에 이 문자열이 그대로 저장된다. */
+/**
+ * 최다 선택 라벨별 추천 루틴명 — 결과 화면(한국어) 헤드라인과 같은 문구다.
+ * DB `result` 컬럼에 이 문자열이 그대로 저장되며, 영어로 참여해도 이 한국어 값이 저장된다.
+ */
 export const RESULT_NAMES: Record<ChoiceLabel, string> = {
-  A: "오늘은 쌩얼 DAY",
-  B: "가볍게 꾸미는 데일리 DAY",
-  C: "오늘은 제대로 FULL MAKE-UP DAY",
-  D: "내일은 정말 중요한 D-DAY",
+  A: "쌩얼도 빛나는 촉촉 콜라겐 루틴!",
+  B: "매일 챙기는 화잘먹 콜라겐 루틴!",
+  C: "풀메를 위한 쫀쫀 콜라겐 루틴",
+  D: "집중 화잘먹 콜라겐 루틴!",
 };
 
 /** 최다 선택된 라벨을 반환한다. 동률이면 CHOICE_LABELS 순서상 먼저 나온 라벨을 우선한다. */

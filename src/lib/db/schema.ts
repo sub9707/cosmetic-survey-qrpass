@@ -200,7 +200,7 @@ export const publicSurveyResponses = sqliteTable(
     q3: text("q3").notNull(),
     q4: text("q4").notNull(),
     q5: text("q5").notNull(),
-    /** 추천 루틴명 (src/lib/public-survey/result.ts RESULT_NAMES) */
+    /** 추천 루틴명 = 결과 화면 헤드라인 (예: "집중 화잘먹 콜라겐 루틴!", src/lib/public-survey/result.ts RESULT_NAMES) */
     result: text("result").notNull(),
     /** KST YYYY-MM-DD */
     surveyDate: text("survey_date").notNull(),

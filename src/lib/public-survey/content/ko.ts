@@ -1,4 +1,5 @@
 import type { PublicSurveyContent } from "@/lib/public-survey/content/types";
+import { RESULT_NAMES } from "@/lib/public-survey/result";
 
 /** 키오스크(biodance-kiosk-revised)와 같은 문항·결과 문구. */
 export const KO_CONTENT: PublicSurveyContent = {
@@ -79,7 +80,8 @@ export const KO_CONTENT: PublicSurveyContent = {
   routines: {
     A: {
       eyebrow: "오늘은 쌩얼 DAY!",
-      headline: "쌩얼도 빛나는 촉촉 콜라겐 루틴!",
+      // 헤드라인 = DB 에 저장되는 추천 루틴명 (한 곳에서만 관리)
+      headline: RESULT_NAMES.A,
       products: [
         { key: "bubbleBooster", label: "버블부스터" },
         { key: "serum", label: "콜라겐 세럼" },
@@ -97,7 +99,7 @@ export const KO_CONTENT: PublicSurveyContent = {
     },
     B: {
       eyebrow: "가볍게 꾸미는 데일리 DAY!",
-      headline: "매일 챙기는 화잘먹 콜라겐 루틴!",
+      headline: RESULT_NAMES.B,
       products: [
         { key: "tonerPad", label: "콜라겐 토너패드" },
         { key: "serum", label: "콜라겐 세럼" },
@@ -117,7 +119,7 @@ export const KO_CONTENT: PublicSurveyContent = {
     },
     C: {
       eyebrow: "오늘은 제대로 FULL MAKE-UP DAY!",
-      headline: "풀메를 위한 쫀쫀 콜라겐 루틴",
+      headline: RESULT_NAMES.C,
       products: [
         { key: "eyePatch", label: "콜라겐 아이패치" },
         { key: "serum", label: "콜라겐 세럼" },
@@ -140,7 +142,7 @@ export const KO_CONTENT: PublicSurveyContent = {
     },
     D: {
       eyebrow: "내일은 정말 중요한 D-DAY!",
-      headline: "집중 화잘먹 콜라겐 루틴!",
+      headline: RESULT_NAMES.D,
       products: [
         { key: "tonerPad", label: "콜라겐 토너패드" },
         { key: "serum", label: "콜라겐 세럼" },
