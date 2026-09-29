@@ -1,29 +1,36 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AdminSchoolSelect } from "@/components/admin/admin-school-filter";
+import { AdminSchoolFilter } from "@/components/admin/admin-school-filter";
 import { AdminSearchBox } from "@/components/admin/admin-search-box";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { AdminCheckInTimeDialog } from "@/components/admin/admin-check-in-time-dialog";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
-import { useAdminParticipants } from "@/client/hooks/use-admin-participants";
+import { CHECK_INS_PAGE_SIZE, useAdminParticipants } from "@/client/hooks/use-admin-participants";
 import { useAdminSearch } from "@/client/hooks/use-admin-search";
 import type { AdminParticipantSummary } from "@/types/participant";
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+/** 등록일이 여러 날에 걸쳐 있으므로 입장 시각에 날짜도 붙인다 (예: 9/29 14:05). */
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${d.getMonth() + 1}/${d.getDate()} ${time}`;
 }
 
 export default function AdminCheckInsPage() {
   const { event, schools } = useAdminEvent();
-  const { date, setDate, school, setSchool, state, actionError, checkIn, cancelCheckIn, updateCheckInTime } =
-    useAdminParticipants(event.id);
+  const search = useAdminSearch(event.id);
+  // 입장 처리 결과를 검색 결과에도 즉시 반영한다 — 현장에서는 주로 검색해서 처리하므로,
+  // 목록만 다시 받으면 검색 화면은 새로고침 전까지 "미입장"으로 남는다.
+  const { school, setSchool, page, setPage, state, actionError, checkIn, cancelCheckIn, updateCheckInTime } =
+    useAdminParticipants(event.id, (participantId, fields) => {
+      search.patch(participantId, fields);
+      search.refresh();
+    });
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
 
-  const search = useAdminSearch(event.id);
-
-  // 현장에서는 며칠 전 등록자가 입구에 온다 — 검색 중에는 날짜 필터를 무시한다.
+  // 명단은 등록일과 무관하게 대학으로만 거른다 — 현장 입구에는 며칠 전 신청자도 온다.
+  // 검색 중에는 대학 필터도 무시하고 행사 전체에서 찾는다.
   const searching = search.isSearching;
   const participants = searching
     ? search.state.status === "ready"
@@ -32,8 +39,15 @@ export default function AdminCheckInsPage() {
     : state.status === "ready"
       ? state.participants
       : [];
-  const loading = searching ? search.state.status === "searching" : state.status !== "ready";
-  const checkedInCount = participants.filter((p) => p.checkedInAt).length;
+  const loading = searching ? search.state.status === "searching" : state.status === "loading";
+  const failed = searching ? search.state.status === "error" : state.status === "error";
+  const total = searching ? participants.length : state.status === "ready" ? state.total : 0;
+  const checkedInCount = searching
+    ? participants.filter((p) => p.checkedInAt).length
+    : state.status === "ready"
+      ? state.checkedIn
+      : 0;
+  const totalPages = Math.max(1, Math.ceil((state.status === "ready" ? state.total : 0) / CHECK_INS_PAGE_SIZE));
 
   return (
     <div className="space-y-4">
@@ -46,20 +60,7 @@ export default function AdminCheckInsPage() {
         onClear={search.clear}
       />
 
-      {!searching && (
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="check-in-date">날짜</Label>
-            <Input
-              id="check-in-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </div>
-          <AdminSchoolSelect schools={schools} value={school} onChange={setSchool} />
-        </div>
-      )}
+      {!searching && <AdminSchoolFilter schools={schools} value={school} onChange={setSchool} />}
 
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
 
@@ -67,19 +68,19 @@ export default function AdminCheckInsPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">
           {searching ? "찾는 중…" : "불러오는 중…"}
         </p>
-      ) : searching && search.state.status === "error" ? (
-        <p className="py-10 text-center text-sm text-destructive">검색에 실패했어요.</p>
+      ) : failed ? (
+        <p className="py-10 text-center text-sm text-destructive">
+          {searching ? "검색에 실패했어요." : "목록을 불러오지 못했어요."}
+        </p>
       ) : participants.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          {searching
-            ? "일치하는 참여자가 없어요."
-            : "해당 날짜에 등록된 참여자가 없어요."}
+          {searching ? "일치하는 참여자가 없어요." : "등록된 참여자가 없어요."}
         </p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
             {searching ? "검색 결과 " : ""}
-            {participants.length}명 중 <span className="font-medium text-foreground">{checkedInCount}명</span> 입장
+            {total}명 중 <span className="font-medium text-foreground">{checkedInCount}명</span> 입장
           </p>
           <div className="flex flex-col gap-2">
             {participants.map((p) => {
@@ -100,7 +101,7 @@ export default function AdminCheckInsPage() {
                       )}
                     </div>
                     <Badge variant={isCheckedIn ? "default" : "outline"} className="shrink-0">
-                      {isCheckedIn ? `입장 ${formatTime(p.checkedInAt!)}` : "미입장"}
+                      {isCheckedIn ? `입장 ${formatDateTime(p.checkedInAt!)}` : "미입장"}
                     </Badge>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -138,6 +139,31 @@ export default function AdminCheckInsPage() {
               );
             })}
           </div>
+          {!searching && totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+                aria-label="이전 페이지"
+              >
+                <ChevronLeft />
+              </Button>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {page} / {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+                aria-label="다음 페이지"
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          )}
         </>
       )}
 

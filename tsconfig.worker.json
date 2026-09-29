@@ -26,6 +26,7 @@
     "src/lib/events.ts",
     "src/lib/constants.ts",
     "src/lib/data",
+    "src/lib/public-survey/result.ts",
     "src/lib/utils/phone.ts",
     "src/lib/utils/date.ts",
     "src/lib/utils/customer-no.ts",

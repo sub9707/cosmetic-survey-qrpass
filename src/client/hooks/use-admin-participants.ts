@@ -1,54 +1,96 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
-import { todayDateString } from "@/lib/utils/date";
+import type { AdminCheckInResult } from "@/types/check-in";
 import type { AdminParticipantSummary } from "@/types/participant";
-import type { EventSummary } from "@/types/event";
+
+export const CHECK_INS_PAGE_SIZE = 20;
 
 export type AdminParticipantsState =
   | { status: "loading" }
-  | { status: "unauthorized" }
-  | { status: "not-found" }
-  | { status: "ready"; event: EventSummary; participants: AdminParticipantSummary[] };
+  | { status: "error" }
+  | { status: "ready"; participants: AdminParticipantSummary[]; total: number; checkedIn: number };
 
-/** 입장 처리 관리: 날짜별 참가자 목록 조회 + 재조회, 입장 확인/취소/시각 수정 액션. */
-export function useAdminParticipants(eventId: string | undefined) {
-  const [date, setDate] = useState(() => todayDateString());
-  const [school, setSchool] = useState<string>(ALL_SCHOOLS);
+type ActionResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * 입장 처리 관리: 등록일과 무관하게 대학별(또는 전체) 명단을 페이지 단위로 조회하고,
+ * 입장 확인/취소/시각 수정 액션을 제공한다.
+ *
+ * 날짜로 거르지 않는 이유: 현장 입구에는 며칠 전에 신청한 사람이 온다.
+ *
+ * 액션이 성공하면 onPatched 로 바뀐 값을 알려 화면(목록·검색 결과)을 즉시 고치고,
+ * 처리자 이름 등 서버 값은 뒤에서 조용히 다시 받아온다.
+ */
+export function useAdminParticipants(
+  eventId: string | undefined,
+  onPatched?: (participantId: string, fields: Partial<AdminParticipantSummary>) => void,
+) {
+  const [school, setSchoolState] = useState<string>(ALL_SCHOOLS);
+  const [page, setPage] = useState(1);
   const [state, setState] = useState<AdminParticipantsState>({ status: "loading" });
   const [actionError, setActionError] = useState<string | null>(null);
+  const onPatchedRef = useRef(onPatched);
+  onPatchedRef.current = onPatched;
+
+  const setSchool = useCallback((value: string) => {
+    setSchoolState(value);
+    setPage(1);
+  }, []);
 
   const reload = useCallback(() => {
     if (!eventId) return;
     let cancelled = false;
     setState((prev) => (prev.status === "ready" ? prev : { status: "loading" }));
 
-    fetch(
-      `/api/admin/events/${encodeURIComponent(eventId)}/participants?date=${date}&school=${encodeURIComponent(school)}`,
-    )
+    const params = new URLSearchParams({
+      school,
+      page: String(page),
+      pageSize: String(CHECK_INS_PAGE_SIZE),
+    });
+    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/participants/paged?${params}`)
       .then(async (res) => {
         if (cancelled) return;
-        if (res.status === 401) {
-          setState({ status: "unauthorized" });
-          return;
-        }
-        if (res.status === 404) {
-          setState({ status: "not-found" });
-          return;
-        }
         if (!res.ok) throw new Error("failed to load participants");
-        const data = (await res.json()) as { event: EventSummary; participants: AdminParticipantSummary[] };
-        setState({ status: "ready", event: data.event, participants: data.participants });
+        const data = (await res.json()) as {
+          participants: AdminParticipantSummary[];
+          total: number;
+          checkedIn: number;
+        };
+        if (cancelled) return;
+        const lastPage = Math.max(1, Math.ceil(data.total / CHECK_INS_PAGE_SIZE));
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setState({ status: "ready", ...data });
       })
       .catch(() => {
-        if (!cancelled) setState({ status: "unauthorized" });
+        if (!cancelled) setState({ status: "error" });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [eventId, date, school]);
+  }, [eventId, school, page]);
 
   useEffect(() => reload(), [reload]);
+
+  /** 목록 한 사람을 즉시 고치고(입장 인원 수도 함께), 알림 후 서버 값으로 다시 맞춘다. */
+  function applyPatch(participantId: string, fields: Partial<AdminParticipantSummary>) {
+    setState((prev) => {
+      if (prev.status !== "ready") return prev;
+      let checkedIn = prev.checkedIn;
+      const participants = prev.participants.map((p) => {
+        if (p.id !== participantId) return p;
+        const next = { ...p, ...fields };
+        checkedIn += Number(Boolean(next.checkedInAt)) - Number(Boolean(p.checkedInAt));
+        return next;
+      });
+      return { ...prev, participants, checkedIn };
+    });
+    onPatchedRef.current?.(participantId, fields);
+    reload();
+  }
 
   async function checkIn(participantId: string) {
     setActionError(null);
@@ -57,7 +99,10 @@ export function useAdminParticipants(eventId: string | undefined) {
       setActionError("입장 확인 처리에 실패했어요.");
       return;
     }
-    reload();
+    const data = (await res.json().catch(() => null)) as AdminCheckInResult | null;
+    applyPatch(participantId, {
+      checkedInAt: data && "checkedInAt" in data ? data.checkedInAt : new Date().toISOString(),
+    });
   }
 
   async function cancelCheckIn(participantId: string) {
@@ -67,14 +112,11 @@ export function useAdminParticipants(eventId: string | undefined) {
       setActionError("입장 취소 처리에 실패했어요.");
       return;
     }
-    reload();
+    applyPatch(participantId, { checkedInAt: null, checkedInByName: null });
   }
 
   /** checkedInAtIso: 표준 ISO 문자열 (호출부에서 로컬 입력값을 변환해 전달) */
-  async function updateCheckInTime(
-    participantId: string,
-    checkedInAtIso: string,
-  ): Promise<{ ok: true } | { ok: false; message: string }> {
+  async function updateCheckInTime(participantId: string, checkedInAtIso: string): Promise<ActionResult> {
     setActionError(null);
     const res = await fetch(`/api/admin/participants/${participantId}/check-in`, {
       method: "PATCH",
@@ -82,15 +124,15 @@ export function useAdminParticipants(eventId: string | undefined) {
       body: JSON.stringify({ checkedInAt: checkedInAtIso }),
     });
     if (!res.ok) return { ok: false, message: "입장 시각 수정에 실패했어요." };
-    reload();
+    applyPatch(participantId, { checkedInAt: checkedInAtIso });
     return { ok: true };
   }
 
   return {
-    date,
-    setDate,
     school,
     setSchool,
+    page,
+    setPage,
     state,
     actionError,
     checkIn,

@@ -349,10 +349,13 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       page: number,
       pageSize: number,
       schoolCode?: string,
-    ): Promise<{ participants: AdminParticipantSummary[]; total: number }> {
+    ): Promise<{ participants: AdminParticipantSummary[]; total: number; checkedIn: number }> {
       const where = and(eq(participantsTable.eventId, eventId), schoolFilter(schoolCode));
       const [countRow] = await db
-        .select({ count: sql<number>`count(*)` })
+        .select({
+          count: sql<number>`count(*)`,
+          checkedIn: sql<number>`count(${participantsTable.checkedInAt})`,
+        })
         .from(participantsTable)
         .where(where);
       // 같은 시각 등록자가 있어도 페이지 경계가 흔들리지 않도록 id 로 한 번 더 정렬한다.
@@ -364,7 +367,11 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         .limit(pageSize)
         .offset((page - 1) * pageSize);
 
-      return { participants: await hydrate(rows), total: Number(countRow?.count ?? 0) };
+      return {
+        participants: await hydrate(rows),
+        total: Number(countRow?.count ?? 0),
+        checkedIn: Number(countRow?.checkedIn ?? 0),
+      };
     },
 
     /**

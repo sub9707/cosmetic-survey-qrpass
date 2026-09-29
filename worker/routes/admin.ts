@@ -147,7 +147,13 @@ adminRoutes.get("/events/:eventId/participants/paged", async (c) => {
   const school = schoolQuery(c);
   const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
   const result = await participants.listPaged(g.event.id, page, pageSize, school);
-  return c.json({ page, pageSize, total: result.total, participants: result.participants });
+  return c.json({
+    page,
+    pageSize,
+    total: result.total,
+    checkedIn: result.checkedIn,
+    participants: result.participants,
+  });
 });
 
 /**

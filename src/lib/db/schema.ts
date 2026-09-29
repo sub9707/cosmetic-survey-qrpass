@@ -186,6 +186,30 @@ export const checkIns = sqliteTable(
   ],
 );
 
+/**
+ * 공개 설문(/public-survey) 익명 응답. 참가자·행사와 연결하지 않고 한 번 참여할 때마다 한 행씩 쌓는다
+ * (중복 제한 없음). 조회 편의를 위해 일자·시간을 KST 로 나눠 저장한다.
+ */
+export const publicSurveyResponses = sqliteTable(
+  "public_survey_responses",
+  {
+    idx: integer("idx").primaryKey({ autoIncrement: true }),
+    /** 문항별 선택지 라벨 (A~D) */
+    q1: text("q1").notNull(),
+    q2: text("q2").notNull(),
+    q3: text("q3").notNull(),
+    q4: text("q4").notNull(),
+    q5: text("q5").notNull(),
+    /** 추천 루틴명 (src/lib/public-survey/result.ts RESULT_NAMES) */
+    result: text("result").notNull(),
+    /** KST YYYY-MM-DD */
+    surveyDate: text("survey_date").notNull(),
+    /** KST HH:mm:ss */
+    surveyTime: text("survey_time").notNull(),
+  },
+  (t) => [index("public_survey_responses_date_idx").on(t.surveyDate)],
+);
+
 export const schema = {
   events,
   eventSchools,
@@ -195,4 +219,5 @@ export const schema = {
   staff,
   eventStaff,
   checkIns,
+  publicSurveyResponses,
 };

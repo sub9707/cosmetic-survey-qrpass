@@ -33,6 +33,8 @@ export function useAdminSearch(eventId: string) {
   const latest = useRef(0);
   /** 직전에 실제로 조회한 검색어. 앞뒤 공백만 바뀐 입력으로 다시 쏘지 않는다. */
   const lastQuery = useRef<string | null>(null);
+  const queryRef = useRef(query);
+  queryRef.current = query;
 
   useEffect(() => {
     const q = query.trim();
@@ -69,5 +71,45 @@ export function useAdminSearch(eventId: string) {
 
   const clear = useCallback(() => setQuery(""), []);
 
-  return { query, setQuery, clear, state, isSearching: query.trim().length >= MIN_QUERY_LENGTH };
+  /** 입장 처리 등 액션 직후 결과 목록의 한 사람만 바로 고친다 (재조회를 기다리지 않게). */
+  const patch = useCallback((participantId: string, fields: Partial<AdminParticipantSummary>) => {
+    setState((prev) =>
+      prev.status === "ready"
+        ? {
+            status: "ready",
+            participants: prev.participants.map((p) => (p.id === participantId ? { ...p, ...fields } : p)),
+          }
+        : prev,
+    );
+  }, []);
+
+  /**
+   * 화면에 떠 있는 검색 결과를 "찾는 중" 표시 없이 다시 받아온다 (처리자 이름 등 서버 값 반영용).
+   * 그사이 검색어가 바뀌었으면 새 검색이 우선이므로 결과를 버린다.
+   */
+  const refresh = useCallback(() => {
+    const q = lastQuery.current;
+    // 입력 중인 검색어가 아직 조회 전이면(디바운스 대기·요청 중) 그 검색을 끊지 않는다.
+    if (!q || q !== queryRef.current.trim()) return;
+    const seq = ++latest.current;
+    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/search?q=${encodeURIComponent(q)}`)
+      .then(async (res) => {
+        if (seq !== latest.current || !res.ok) return;
+        const data = (await res.json()) as { participants: AdminParticipantSummary[] };
+        if (seq === latest.current) setState({ status: "ready", participants: data.participants });
+      })
+      .catch(() => {
+        // 로컬 반영은 이미 끝났다 — 조용히 무시한다.
+      });
+  }, [eventId]);
+
+  return {
+    query,
+    setQuery,
+    clear,
+    state,
+    patch,
+    refresh,
+    isSearching: query.trim().length >= MIN_QUERY_LENGTH,
+  };
 }

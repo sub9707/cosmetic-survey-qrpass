@@ -6,6 +6,7 @@ import { authRoutes } from "./routes/auth";
 import { checkInRoutes } from "./routes/check-in";
 import { eventRoutes } from "./routes/events";
 import { participantRoutes } from "./routes/participants";
+import { publicSurveyRoutes } from "./routes/public-survey";
 import { staffRoutes } from "./routes/staff";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -16,6 +17,7 @@ app.route("/api/auth", authRoutes);
 app.route("/api/check-in", checkInRoutes);
 app.route("/api/participants", participantRoutes);
 app.route("/api/events", eventRoutes);
+app.route("/api/public-survey", publicSurveyRoutes);
 app.route("/api/staff", staffRoutes);
 app.route("/api/admin", adminRoutes);
 
