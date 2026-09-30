@@ -56,7 +56,7 @@ function QuestionStatBlock({ q }: { q: AdminQuestionStat }) {
 
 export default function AdminStatsPage() {
   const { event, schools } = useAdminEvent();
-  // 선택한 대학은 아래 요약/알림톡/마케팅/문항 분포에 모두 걸린다.
+  // 선택한 대학은 아래 요약/알림톡/문항 분포에 모두 걸린다.
   const [school, setSchool] = useState<string>(ALL_SCHOOLS);
   const state = useAdminStats(event.id, school);
 
@@ -95,12 +95,6 @@ export default function AdminStatsPage() {
             value={stats.totalCheckedIn}
             sub={`입장률 ${pct(stats.totalCheckedIn, stats.totalParticipants)}`}
           />
-          <StatTile label="오늘 참여" value={stats.todayParticipants} />
-          <StatTile
-            label="오늘 입장"
-            value={stats.todayCheckedIn}
-            sub={`입장률 ${pct(stats.todayCheckedIn, stats.todayParticipants)}`}
-          />
         </div>
       </section>
 
@@ -111,15 +105,6 @@ export default function AdminStatsPage() {
           <StatTile label="발송 대기" value={stats.notification.PENDING} />
           <StatTile label="발송 실패" value={stats.notification.FAILED} />
         </div>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="text-sm font-bold">마케팅 수신 동의</h2>
-        <StatTile
-          label="동의 인원"
-          value={stats.marketingAgreed}
-          sub={`전체의 ${pct(stats.marketingAgreed, stats.totalParticipants)}`}
-        />
       </section>
 
       {questions.length > 0 && (

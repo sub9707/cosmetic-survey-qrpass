@@ -1,6 +1,5 @@
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { AdminSchoolStat } from "@/types/admin";
 
 function rate(part: number, total: number): string {
@@ -94,21 +94,10 @@ export function AdminSchoolLinks({
   eventSlug: string;
   schools: AdminSchoolStat[];
 }) {
-  const [copied, setCopied] = useState<string | null>(null);
   const active = schools.filter((s) => s.active);
   if (active.length === 0) return null;
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-
-  async function copy(code: string, url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(code);
-      setTimeout(() => setCopied((c) => (c === code ? null : c)), 1500);
-    } catch {
-      // 클립보드를 못 쓰는 환경(비보안 컨텍스트 등)에서는 주소를 직접 선택해 복사하면 된다.
-    }
-  }
 
   return (
     <div className="space-y-2">
@@ -120,15 +109,16 @@ export function AdminSchoolLinks({
               <p className="truncate text-sm font-medium">{s.name}</p>
               <p className="truncate text-xs text-muted-foreground">{url}</p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={() => copy(s.code, url)}
+            {/* 복사 대신 새 창으로 열어 실제 고객 화면을 바로 확인한다. */}
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
             >
-              {copied === s.code ? <Check /> : <Copy />}
-              {copied === s.code ? "복사됨" : "복사"}
-            </Button>
+              <ExternalLink />
+              새 창에서 열기
+            </a>
           </div>
         );
       })}
