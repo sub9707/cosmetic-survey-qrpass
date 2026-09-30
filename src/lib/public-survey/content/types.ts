@@ -2,7 +2,7 @@ import type { ProductKey } from "@/lib/public-survey/constants";
 import type { PublicSurveyQuestion } from "@/lib/public-survey/questions";
 import type { ChoiceLabel } from "@/lib/public-survey/result";
 
-export type SurveyLang = "ko" | "en";
+export type SurveyLang = "ko" | "zh" | "ja" | "en";
 
 /** 결과 설명 문구 조각. bold=true 인 조각만 강조 처리한다. */
 export interface ResultTextRun {

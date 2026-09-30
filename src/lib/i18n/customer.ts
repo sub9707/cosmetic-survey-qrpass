@@ -697,7 +697,7 @@ type QuestionText = Pick<EventSurveyQuestion, "question" | "choices">;
  * 문항 id 별 번역. 한국어는 행사 정의(lib/data/event.ts)를 그대로 쓰므로 여기엔 없다.
  * q5 는 마지막 줄(제품명)을 굵게 보여주므로 번역도 제품명을 마지막 줄에 둔다.
  */
-const QUESTION_TEXT: Record<Exclude<Lang, "ko">, Record<string, QuestionText>> = {
+export const QUESTION_TEXT: Record<Exclude<Lang, "ko">, Record<string, QuestionText>> = {
   zh: {
     q1: {
       question: "您之前听说过\n'BIODANCE'吗？",

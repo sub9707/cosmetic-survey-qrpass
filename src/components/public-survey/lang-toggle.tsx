@@ -2,12 +2,15 @@ import { Link } from "react-router-dom";
 import { SURVEY_PATHS, useSurveyContent, type SurveyLang } from "@/lib/public-survey/content";
 import { cn } from "@/lib/utils";
 
+// 각 언어 사용자가 자기 언어를 바로 알아보도록 그 언어로 적는다 (키오스크와 같다).
 const OPTIONS: { lang: SurveyLang; label: string }[] = [
-  { lang: "ko", label: "KO" },
-  { lang: "en", label: "EN" },
+  { lang: "ko", label: "한국어" },
+  { lang: "zh", label: "中文" },
+  { lang: "ja", label: "日本語" },
+  { lang: "en", label: "English" },
 ];
 
-/** 한국어/영어 페이지 전환 (810px 캔버스 기준 크기). 언어별로 주소가 따로라 링크로 옮겨 간다. */
+/** 한/중/일/영 페이지 전환 (810px 캔버스 기준 크기). 언어별로 주소가 따로라 링크로 옮겨 간다. */
 export function LangToggle({ className }: { className?: string }) {
   const { lang } = useSurveyContent();
 
@@ -26,7 +29,7 @@ export function LangToggle({ className }: { className?: string }) {
           replace
           aria-current={option.lang === lang ? "page" : undefined}
           className={cn(
-            "flex h-14 min-w-[84px] items-center justify-center rounded-full px-5 text-[24px] font-bold tracking-wide transition-colors",
+            "flex h-12 items-center justify-center rounded-full px-4 text-[18px] font-semibold transition-colors",
             option.lang === lang
               ? "bg-event-primary text-event-primary-foreground"
               : "text-event-primary/60 active:bg-event-primary-soft",

@@ -16,8 +16,8 @@ type Screen = "main" | "quiz" | "loading" | "result";
  * 공개 설문 — 학교 링크 코드 없이 누구나 모바일로 참여한다. 키오스크의 메인 → 설문 → 로딩 → 결과
  * 흐름을 그대로 옮겼고, 응답은 익명으로 public_survey_responses 에 한 건씩 쌓는다(중복 제한 없음).
  *
- * 언어별로 주소가 따로다 (/public-survey, /public-survey/en). 저장 데이터는 언어와 무관하게
- * 선택지 라벨(A~D)이라 영어 응답도 한국어 응답과 똑같은 형식으로 쌓인다.
+ * 언어별로 주소가 따로다 (/public-survey, /public-survey/zh, /ja, /en). 저장 데이터는 언어와 무관하게
+ * 선택지 라벨(A~D)이라 어느 언어로 참여해도 한국어 응답과 똑같은 형식으로 쌓인다.
  */
 export default function PublicSurveyPage({ lang }: { lang: SurveyLang }) {
   const content = SURVEY_CONTENT[lang];
