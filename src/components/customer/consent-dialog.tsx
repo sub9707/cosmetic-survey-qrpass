@@ -10,14 +10,22 @@ import {
 import type { ConsentDoc } from "@/lib/consent-terms";
 
 /** 체크박스 라벨 옆의 "보기" 링크. 누르면 약관 전문을 모달로 띄운다. */
-export function ConsentDialog({ doc }: { doc: ConsentDoc }) {
+export function ConsentDialog({
+  doc,
+  triggerLabel = "보기",
+  confirmLabel = "확인",
+}: {
+  doc: ConsentDoc;
+  triggerLabel?: string;
+  confirmLabel?: string;
+}) {
   return (
     <Dialog>
       <DialogTrigger
         type="button"
         className="shrink-0 text-xs text-muted-foreground underline underline-offset-2"
       >
-        보기
+        {triggerLabel}
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
@@ -39,7 +47,7 @@ export function ConsentDialog({ doc }: { doc: ConsentDoc }) {
           ))}
         </div>
         <p className="text-[11px] leading-relaxed text-muted-foreground">{doc.footer}</p>
-        <DialogClose render={<Button variant="outline" size="sm" />}>확인</DialogClose>
+        <DialogClose render={<Button variant="outline" size="sm" />}>{confirmLabel}</DialogClose>
       </DialogContent>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { getRepositories } from "@/lib/db/provider";
 import { getEventBySlug } from "@/lib/events";
 import { getNotificationSender, isLiveKakao } from "@/lib/notify";
+import { CHOICE_LABELS, recommendChoice, type ChoiceLabel } from "@/lib/public-survey/result";
 import { renderQrDataUri } from "@/lib/qr/render";
 import { generateQrToken, hashQrToken } from "@/lib/qr/token";
 import { verifyTurnstile } from "@/lib/security/turnstile";
@@ -22,7 +23,8 @@ function passUrlFor(env: Env, requestUrl: string, eventSlug: string, participant
 }
 
 // 참가자 본인 QR 페이지(로그인 없음)가 조회한다.
-// - checkedIn: 스태프가 스캔하면 채워지고, 2초 폴링으로 "입장 처리됨" 오버레이를 띄운다.
+// - checkedIn: 스태프가 스캔하면 채워지고, 2초 폴링으로 알림을 띄운 뒤 결과 화면(추천 루틴)으로 바꾼다.
+// - recommendation / name: 입장 후 결과 화면용 (이름은 입장 처리된 뒤에만 내려준다).
 // - qrImageUrl: 저장된 이미지 URL이 있으면 그것을, 없으면 qr_token 으로 SVG QR을 즉석 생성해 내려준다.
 //   (mock/live 와 무관하게 항상 QR이 나와야 한다 — 알림톡은 '이 페이지로 가는 링크'만 보낸다.)
 // 폴링 한도는 IP 가 아니라 참가자 단위로 센다 — 행사장 와이파이/통신사 NAT 뒤에서는
@@ -35,14 +37,25 @@ participantRoutes.get(
     const status = await participants.getParticipantStatus(c.req.param("participantId"));
     if (!status) return c.json({ success: false, status: "NOT_FOUND" }, 404);
 
-    let qrImageUrl: string | null = status.qrImageUrl;
-    if (!qrImageUrl && status.qrToken) {
+    // 추천 루틴 = 설문 최다 선택 라벨 (공개 설문·키오스크와 같은 규칙). 답변이 없으면 null.
+    const labels = status.answers.filter((a): a is ChoiceLabel =>
+      (CHOICE_LABELS as readonly string[]).includes(a),
+    );
+    const recommendation = labels.length > 0 ? recommendChoice(labels) : null;
+
+    // 입장 처리 후에는 패스 페이지가 QR 대신 결과 화면을 보여주므로 QR 을 만들지 않는다.
+    // (추천을 못 낸 예외 상황에서는 기존처럼 "입장 처리된 QR" 화면으로 남으므로 QR 을 준다.)
+    const showsResult = status.checkedIn && recommendation !== null;
+    let qrImageUrl: string | null = showsResult ? null : status.qrImageUrl;
+    if (!showsResult && !qrImageUrl && status.qrToken) {
       qrImageUrl = await renderQrDataUri(status.qrToken).catch(() => null);
     }
 
     return c.json({
       success: true,
       checkedIn: status.checkedIn,
+      recommendation,
+      name: status.name,
       customerNo: customerNoFromId(c.req.param("participantId")),
       qrImageUrl,
     });

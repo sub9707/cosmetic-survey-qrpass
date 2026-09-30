@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useHtmlLang, useLang } from "@/lib/i18n/customer";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +22,9 @@ export function PageContainer({
   footnote?: ReactNode;
   bleed?: boolean;
 }) {
+  const [lang] = useLang();
+  useHtmlLang(lang);
+
   return (
     <div className="event-container relative">
       <div className="h-5 shrink-0 bg-event-primary md:h-7" />

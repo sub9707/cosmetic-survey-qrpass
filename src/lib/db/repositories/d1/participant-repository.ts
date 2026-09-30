@@ -314,12 +314,25 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
           checkedInAt: participantsTable.checkedInAt,
           qrImageUrl: participantsTable.qrImageUrl,
           qrToken: participantsTable.qrToken,
+          name: participantsTable.name,
         })
         .from(participantsTable)
         .where(eq(participantsTable.id, participantId))
         .limit(1);
       if (!row) return null;
-      return { checkedIn: row.checkedInAt !== null, qrImageUrl: row.qrImageUrl, qrToken: row.qrToken };
+      const answerRows = await db
+        .select({ answer: answersTable.answer })
+        .from(answersTable)
+        .where(eq(answersTable.participantId, participantId));
+      const checkedIn = row.checkedInAt !== null;
+      return {
+        checkedIn,
+        qrImageUrl: row.qrImageUrl,
+        qrToken: row.qrToken,
+        answers: answerRows.map((a) => a.answer),
+        // 이름은 입장 후 결과 화면("OOO님에게…")에서만 쓰므로 그때만 복호화해 내보낸다.
+        name: checkedIn ? await dec(row.name) : null,
+      };
     },
 
     async listByEventAndDate(

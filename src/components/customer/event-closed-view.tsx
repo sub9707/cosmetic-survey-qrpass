@@ -1,4 +1,5 @@
 import { EventLogo } from "@/components/customer/event-logo";
+import { DATE_LOCALE, useCustomerText, useLang } from "@/lib/i18n/customer";
 import { formatKst, formatKstDeadlineDay } from "@/lib/utils/event-period";
 import type { EventSummary, SchoolCapacity } from "@/types/event";
 
@@ -21,6 +22,9 @@ export function EventClosedView({
   /** 행사 시작 전인 경우 (관리자가 행사 전체 시작 시각을 미래로 잡아둔 상태) */
   beforeStart?: boolean;
 }) {
+  const [lang] = useLang();
+  const text = useCustomerText().closed;
+  const locale = DATE_LOCALE[lang];
   const full = school.availability === "FULL";
 
   return (
@@ -28,44 +32,38 @@ export function EventClosedView({
       <EventLogo name={event.name} logo={event.logo} />
 
       <p className="mt-3 text-[clamp(20px,5.4cqw,28px)] font-bold tracking-tight text-event-primary">
-        {beforeStart
-          ? "아직 참여 기간이 아니에요"
-          : full
-            ? "선착순 모집이 마감되었어요"
-            : "이미 종료된 설문이에요"}
+        {beforeStart ? text.beforeStartTitle : full ? text.fullTitle : text.closedTitle}
       </p>
 
-      <p className="text-[clamp(13px,3.4cqw,17px)] leading-relaxed text-muted-foreground">
+      <p className="text-[clamp(13px,3.4cqw,17px)] leading-relaxed whitespace-pre-line text-muted-foreground">
         {beforeStart ? (
           <>
             {event.startAt ? (
               <>
-                {formatKst(event.startAt)}부터 참여하실 수 있어요.
+                {text.startsAt(formatKst(event.startAt, locale))}
                 <br />
               </>
             ) : null}
-            조금만 기다려주세요!
+            {text.pleaseWait}
           </>
         ) : full ? (
           <>
-            아쉽게도 {school.name} 배정 인원 {school.limit.toLocaleString()}명이 모두 찼습니다.
+            {text.full(school.name, school.limit.toLocaleString(locale))}
             <br />
-            다음 기회에 만나요!
+            {text.seeYou}
           </>
         ) : (
           <>
-            {school.name} 참여 기간이
+            {text.closedAt(school.name, school.endAt ? formatKstDeadlineDay(school.endAt, locale) : null)}
             <br />
-            {school.endAt ? `${formatKstDeadlineDay(school.endAt)}에 ` : ""}마감되었어요.
-            <br />
-            다음 기회에 만나요!
+            {text.seeYou}
           </>
         )}
       </p>
 
       {!beforeStart && (
         <p className="mt-1 text-[clamp(12px,3.1cqw,15px)] leading-relaxed text-muted-foreground/80">
-          이미 발급받으신 패스는 카카오톡에서 다시 열어보실 수 있어요.
+          {text.reopenPass}
         </p>
       )}
     </div>

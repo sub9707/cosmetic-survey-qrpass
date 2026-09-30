@@ -7,7 +7,7 @@ export const KO_CONTENT: PublicSurveyContent = {
   landingCta: "나에게 맞는 콜라겐 루틴 찾기",
   touchHint: "화면을 터치하면 시작합니다",
   wrapProductLabels: false,
-  nav: { back: "이전", restart: "처음으로" },
+  nav: { back: "이전", restart: "처음으로", retake: "루틴 다시 선택하기" },
   loading: "제품을 추천하고 있어요",
   restartConfirm: {
     message: "처음으로 돌아갈까요?",

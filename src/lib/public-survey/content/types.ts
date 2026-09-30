@@ -42,7 +42,8 @@ export interface PublicSurveyContent {
   landingCta: string;
   touchHint: string;
   questions: PublicSurveyQuestion[];
-  nav: { back: string; restart: string };
+  /** retake: 결과 화면에서 설문을 바로 다시 하는 버튼 */
+  nav: { back: string; restart: string; retake: string };
   loading: string;
   routines: Record<ChoiceLabel, ResultRoutine>;
   /** 영어 제품명처럼 한 줄에 안 들어가는 언어는 제품명을 두 줄까지 허용한다. */

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { EventLogo } from "@/components/customer/event-logo";
+import type { ChoiceLabel } from "@/lib/constants";
+import { resultRoutine, useCustomerText, useLang } from "@/lib/i18n/customer";
 import { cn } from "@/lib/utils";
 import type { EventSummary } from "@/types/event";
 
@@ -21,6 +23,13 @@ interface Props {
    * (패스는 알림톡 링크로 들어온 페이지에서만 보여준다.)
    */
   showQr?: boolean;
+  /** 설문 답변으로 산출한 추천 루틴(최다 선택 라벨). 패스 페이지에서만 내려온다. */
+  recommendation?: ChoiceLabel | null;
+  /**
+   * 폴링 중 입장 처리를 감지해 알림을 닫은 직후 호출된다. 패스 페이지는 이걸 받아
+   * QR 대신 결과 화면(추천 루틴)으로 바꾼다. 응답의 이름·추천을 그대로 넘긴다.
+   */
+  onCheckedIn?: (result: { name: string | null; recommendation: ChoiceLabel | null }) => void;
 }
 
 /**
@@ -36,8 +45,13 @@ export function CompleteSuccessView({
   customerNo,
   initialCheckedIn = false,
   showQr = true,
+  recommendation = null,
+  onCheckedIn,
 }: Props) {
+  const [lang] = useLang();
+  const t = useCustomerText().pass;
   const [checkedIn, setCheckedIn] = useState(initialCheckedIn);
+  const checkedInAlert = t.checkedInAlert;
 
   useEffect(() => {
     // QR 을 안 보여주는 화면에서는 입장 여부를 감시할 이유가 없다.
@@ -54,11 +68,16 @@ export function CompleteSuccessView({
       try {
         const res = await fetch(`/api/participants/${encodeURIComponent(participantId)}/status`);
         if (!res.ok) return;
-        const data = (await res.json()) as { checkedIn?: boolean };
+        const data = (await res.json()) as {
+          checkedIn?: boolean;
+          name?: string | null;
+          recommendation?: ChoiceLabel | null;
+        };
         if (data.checkedIn && !cancelled) {
           window.clearInterval(id);
           setCheckedIn(true);
-          window.alert("입장 처리되었습니다");
+          window.alert(checkedInAlert);
+          onCheckedIn?.({ name: data.name ?? null, recommendation: data.recommendation ?? null });
         }
       } catch {
         // 순간적인 네트워크 오류는 무시하고 다음 주기에 재시도한다.
@@ -69,7 +88,7 @@ export function CompleteSuccessView({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [showQr, participantId, checkedIn]);
+  }, [showQr, participantId, checkedIn, checkedInAlert, onCheckedIn]);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center short:gap-4">
@@ -78,14 +97,26 @@ export function CompleteSuccessView({
           "보냈다"가 아니라 "발급됐다"로 말해야 두 경우 모두 자연스럽다. */}
       <div className="space-y-1.5 short:space-y-1">
         <p className="text-[clamp(22px,6.6cqw,36px)] leading-none font-extrabold tracking-tight text-event-primary">
-          디지털 패스가
+          {t.issued[0]}
           <br />
-          발급되었습니다
+          {t.issued[1]}
         </p>
         <p className="text-[clamp(14px,4cqw,21px)] font-semibold tracking-tight text-event-primary">
-          카카오톡 알림톡을 확인해주세요.
+          {t.checkKakao}
         </p>
       </div>
+
+      {recommendation && (
+        // 설문 결과 한 줄. 헤드라인 끝 느낌표는 떼고 언어별 맺음말("입니다!" 등)을 붙인다.
+        <p className="text-[clamp(13px,3.6cqw,18px)] leading-relaxed font-medium text-foreground/80">
+          {t.recommendation.lead}
+          <br />
+          <b className="font-extrabold text-event-primary">
+            {resultRoutine(lang, recommendation).headline.replace(/[!！]+$/, "")}
+          </b>
+          {t.recommendation.after}
+        </p>
+      )}
 
       {showQr && qrImageUrl && (
         // 탑승권 스타일 패스 카드: 연한 브랜드 배경 위에 QR을 흰색 "칩"으로 띄우고,
@@ -93,14 +124,14 @@ export function CompleteSuccessView({
         <div className="w-full overflow-hidden rounded-2xl border border-event-primary/15 bg-event-primary-soft/70">
           <div className="flex flex-col items-center gap-4 px-6 py-6 short:gap-3 short:py-4">
             <p className="text-[clamp(11.5px,3cqw,14px)] font-bold text-event-primary/80">
-              입장용 QR
+              {t.qrLabel}
             </p>
 
             <div className="rounded-xl bg-white p-3 shadow-[0_4px_16px_-6px_oklch(0_0_0/15%)] short:p-2.5">
               <div className="relative">
                 <img
                   src={qrImageUrl}
-                  alt="입장용 QR"
+                  alt={t.qrLabel}
                   width={204}
                   height={204}
                   className={cn(
@@ -111,10 +142,10 @@ export function CompleteSuccessView({
                 {checkedIn && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-white/85 leading-tight">
                     <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">
-                      입장 처리된
+                      {t.checkedIn[0]}
                     </span>
                     <span className="text-[clamp(17px,4.6cqw,24px)] font-extrabold text-destructive">
-                      QR 코드입니다
+                      {t.checkedIn[1]}
                     </span>
                   </div>
                 )}
@@ -123,7 +154,7 @@ export function CompleteSuccessView({
 
             {customerNo && (
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-[clamp(13px,3.6cqw,16px)] font-bold text-event-primary shadow-[0_1px_4px_-1px_oklch(0_0_0/10%)]">
-                고객번호 <span className="tracking-[0.14em]">{customerNo}</span>
+                {t.customerNo} <span className="tracking-[0.14em]">{customerNo}</span>
               </p>
             )}
 
@@ -131,16 +162,16 @@ export function CompleteSuccessView({
                 뒤에는 할 일이 없으므로 감춘다. */}
             {!checkedIn && (
               <p className="text-[clamp(12px,3.2cqw,15px)] leading-relaxed font-bold text-event-primary">
-                팝업 행사장 입구에서
+                {t.showStaff[0]}
                 <br />
-                스태프에게 이 화면을 제시해주세요.
+                {t.showStaff[1]}
               </p>
             )}
           </div>
 
           <div className="border-t border-dashed border-event-primary/25 px-6 py-3 short:py-2.5">
             <p className="text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-event-primary/70">
-              이 화면을 캡처해두시거나, 카카오톡으로 받으신 링크로 다시 여실 수 있어요.
+              {t.reopen}
             </p>
           </div>
         </div>
@@ -148,13 +179,12 @@ export function CompleteSuccessView({
 
       <div className="w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left">
         <p className="text-[clamp(11.5px,3cqw,14px)] font-bold text-foreground/80">
-          카카오톡 알림톡을 받지 못하셨나요?
+          {t.notReceivedTitle}
         </p>
         <p className="mt-1 text-[clamp(10.5px,2.7cqw,13px)] leading-relaxed text-muted-foreground">
-          알림톡은 보통 바로 도착하지만, 최대 1~2분 정도 늦어질 수 있어요. 그 이후에도 오지
-          않더라도 걱정하지 마세요. 이 화면이 보인다면{" "}
-          <b className="font-semibold text-foreground/70">신청은 이미 완료된 상태</b>예요. 현장
-          스태프에게 이름과 연락처를 말씀해주시면 확인 후 입장을 도와드립니다.
+          {t.notReceivedBody[0]}
+          <b className="font-semibold text-foreground/70">{t.notReceivedBody[1]}</b>
+          {t.notReceivedBody[2]}
         </p>
       </div>
     </div>

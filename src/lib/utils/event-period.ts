@@ -43,11 +43,11 @@ export function kstInputToIso(value: string): string | null {
 }
 
 /** 관리자 화면 표시용 KST 문자열. 값이 없으면 대시. */
-export function formatKst(iso: string | null): string {
+export function formatKst(iso: string | null, locale = "ko-KR"): string {
   if (!iso) return "—";
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "—";
-  return new Date(ms).toLocaleString("ko-KR", {
+  return new Date(ms).toLocaleString(locale, {
     timeZone: "Asia/Seoul",
     dateStyle: "medium",
     timeStyle: "short",
@@ -60,11 +60,11 @@ export function formatKst(iso: string | null): string {
  * 경계가 배타적(그 시각이 되면 닫힘)이라 1ms 를 빼고 날짜를 읽는다 —
  * 9/30 00:00 마감을 그대로 찍으면 "9월 30일 마감"으로 하루 어긋나 보인다.
  */
-export function formatKstDeadlineDay(iso: string | null): string {
+export function formatKstDeadlineDay(iso: string | null, locale = "ko-KR"): string {
   if (!iso) return "—";
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "—";
-  return new Date(ms - 1).toLocaleDateString("ko-KR", {
+  return new Date(ms - 1).toLocaleDateString(locale, {
     timeZone: "Asia/Seoul",
     month: "long",
     day: "numeric",

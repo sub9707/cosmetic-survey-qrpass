@@ -9,7 +9,7 @@ export const EN_CONTENT: PublicSurveyContent = {
   landingCta: "Find My Collagen Routine",
   touchHint: "Tap anywhere to start",
   wrapProductLabels: true,
-  nav: { back: "Back", restart: "Start Over" },
+  nav: { back: "Back", restart: "Start Over", retake: "Retake the Quiz" },
   loading: "Finding the right products for you",
   restartConfirm: {
     message: "Go back to the start?",

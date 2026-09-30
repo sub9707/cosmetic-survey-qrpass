@@ -161,6 +161,26 @@
     letter-spacing: -0.01em;
     word-break: keep-all;
   }
+  /*
+   * 고객 화면 중국어·일본어 (lib/i18n/customer.ts 가 <html lang> 을 바꾼다).
+   * Pretendard 에는 한자·가나가 없어 폴백으로 넘어가는데, 한국어 글꼴이 먼저 잡히면 한자가
+   * 한국식 자형으로 나오므로 언어에 맞는 글꼴을 Pretendard 바로 뒤에 둔다.
+   * 띄어쓰기가 없는 언어라 keep-all 이면 줄이 안 끊겨 넘치므로 글자 단위 줄바꿈으로 되돌린다.
+   */
+  html:lang(zh) {
+    font-family:
+      "Pretendard Variable", Pretendard, "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+      "Noto Sans CJK SC", sans-serif;
+    word-break: normal;
+    line-break: strict;
+  }
+  html:lang(ja) {
+    font-family:
+      "Pretendard Variable", Pretendard, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+      Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+    word-break: normal;
+    line-break: strict;
+  }
 }
 
 @layer utilities {

@@ -67,6 +67,10 @@ export interface ParticipantRepository {
     checkedIn: boolean;
     qrImageUrl: string | null;
     qrToken: string | null;
+    /** 설문 답변 라벨(A~D) — 패스 화면의 추천 루틴 산출용 */
+    answers: string[];
+    /** 참가자 이름(평문). 입장 처리된 경우에만 채운다 — 결과 화면 머리말용. */
+    name: string | null;
   } | null>;
 
   // ---- 관리자/스태프 (입장 취소/수동 확인/제거/일자별 조회) ----

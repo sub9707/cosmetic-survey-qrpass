@@ -7,6 +7,7 @@ import { SurveyFlow } from "@/components/public-survey/survey-flow";
 import "@/components/public-survey/public-survey.css";
 import { SURVEY_CONTENT, SurveyContentContext, type SurveyLang } from "@/lib/public-survey/content";
 import type { ChoiceLabel } from "@/lib/public-survey/result";
+import { clearSavedAnswers, loadSavedAnswers, saveAnswers } from "@/lib/public-survey/saved-result";
 import { submitPublicSurvey } from "@/lib/public-survey/submit";
 
 type Screen = "main" | "quiz" | "loading" | "result";
@@ -20,8 +21,12 @@ type Screen = "main" | "quiz" | "loading" | "result";
  */
 export default function PublicSurveyPage({ lang }: { lang: SurveyLang }) {
   const content = SURVEY_CONTENT[lang];
-  const [screen, setScreen] = useState<Screen>("main");
-  const [answers, setAnswers] = useState<ChoiceLabel[]>([]);
+  // 폰에서 다른 앱에 갔다 오면 탭이 새로 불러와지는 경우가 많다 — 저장된 결과가 있으면 결과 화면부터 연다.
+  const [saved] = useState(loadSavedAnswers);
+  const [screen, setScreen] = useState<Screen>(saved ? "result" : "main");
+  const [answers, setAnswers] = useState<ChoiceLabel[]>(saved ?? []);
+  // 저장된 결과로 연 화면인지 — 결과 연출(confetti 등)을 다시 틀지 않는다. 새로 설문을 마치면 false.
+  const [restored, setRestored] = useState(saved !== null);
 
   // 브라우저 번역 제안·스크린리더 발음이 페이지 언어를 따르도록 한다.
   useEffect(() => {
@@ -35,6 +40,9 @@ export default function PublicSurveyPage({ lang }: { lang: SurveyLang }) {
 
   const handleComplete = useCallback((finalAnswers: ChoiceLabel[]) => {
     setAnswers(finalAnswers);
+    setRestored(false);
+    // 로딩 중에 나갔다 와도 결과가 남도록 결과 화면 전에 먼저 저장한다.
+    saveAnswers(finalAnswers);
     setScreen("loading");
     // 저장은 화면 흐름과 무관하게 뒤에서 진행한다 — 결과는 기다리지 않는다.
     void submitPublicSurvey(finalAnswers);
@@ -42,6 +50,15 @@ export default function PublicSurveyPage({ lang }: { lang: SurveyLang }) {
 
   const handleLoadingDone = useCallback(() => setScreen("result"), []);
   const goMain = useCallback(() => setScreen("main"), []);
+  // 결과를 버리는 두 경로 — 처음으로 / 루틴 다시 선택하기. 저장된 결과도 지운다.
+  const resetToMain = useCallback(() => {
+    clearSavedAnswers();
+    setScreen("main");
+  }, []);
+  const retake = useCallback(() => {
+    clearSavedAnswers();
+    setScreen("quiz");
+  }, []);
 
   return (
     <SurveyContentContext.Provider value={content}>
@@ -51,7 +68,7 @@ export default function PublicSurveyPage({ lang }: { lang: SurveyLang }) {
         ) : screen === "loading" ? (
           <RecommendationLoading onDone={handleLoadingDone} />
         ) : screen === "result" ? (
-          <ResultScreen answers={answers} onReset={goMain} />
+          <ResultScreen answers={answers} onReset={resetToMain} onRetake={retake} restored={restored} />
         ) : (
           <MainScreen onStart={() => setScreen("quiz")} />
         )}

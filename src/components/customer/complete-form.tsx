@@ -11,8 +11,9 @@ import { EventLogo } from "@/components/customer/event-logo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PRIVACY_CONSENT } from "@/lib/consent-terms";
 import { ROUTES } from "@/lib/constants";
+import { useCustomerText, useLang } from "@/lib/i18n/customer";
+import { cn } from "@/lib/utils";
 import { formatPhone } from "@/lib/utils/phone";
 import {
   clearSurveyAnswers,
@@ -59,9 +60,14 @@ export function CompleteForm({
   turnstileSiteKey = null,
 }: CompleteFormProps) {
   const navigate = useNavigate();
-  const resultHeadline = copy?.resultHeadline ?? "설문이 완료되었어요!";
-  const resultSubline = copy?.resultSubline ?? "입장권을 받기 위해 아래 정보를 입력해주세요.";
-  const privacyConsentLabel = copy?.privacyConsentLabel ?? "[필수] 개인정보 수집 및 이용 동의";
+  const [lang] = useLang();
+  const text = useCustomerText();
+  const t = text.form;
+  // 한국어는 행사 정의 문구를 그대로, 다른 언어는 번역 문구를 쓴다.
+  const ko = lang === "ko";
+  const resultHeadline = (ko && copy?.resultHeadline) || t.headline;
+  const resultSubline = (ko && copy?.resultSubline) || t.subline;
+  const privacyConsentLabel = (ko && copy?.privacyConsentLabel) || t.privacyConsent;
 
   const [view, setView] = useState<ViewState>({ kind: "form" });
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -72,10 +78,10 @@ export function CompleteForm({
   // 답변이 유실/불완전한 경우 처음 페이지로 돌려보낸다.
   useEffect(() => {
     if (!hasCompleteSurveyAnswers(eventSlug, linkCode, questionIds)) {
-      toast.error("설문을 먼저 진행해주세요.");
+      toast.error(t.errors.surveyFirst);
       navigate(ROUTES.eventSchool(eventSlug, linkCode), { replace: true });
     }
-  }, [eventSlug, linkCode, questionIds, navigate]);
+  }, [eventSlug, linkCode, questionIds, navigate, t.errors.surveyFirst]);
 
   const {
     register,
@@ -92,7 +98,7 @@ export function CompleteForm({
   async function onSubmit(values: ParticipantFormInput) {
     setSubmitError(null);
     if (!hasCompleteSurveyAnswers(eventSlug, linkCode, questionIds)) {
-      setSubmitError("설문 응답을 찾을 수 없어요. 처음부터 다시 진행해주세요.");
+      setSubmitError(t.errors.surveyMissing);
       return;
     }
     const answers = loadSurveyAnswers(eventSlug, linkCode);
@@ -110,15 +116,15 @@ export function CompleteForm({
         // 어느 쪽인지(그리고 우선순위)는 랜딩이 서버 판정으로 다시 그리므로 그리로 보낸다.
         navigate(ROUTES.eventSchool(eventSlug, linkCode), { replace: true });
       } else if (data.status === "DUPLICATE_PHONE") {
-        setSubmitError("이미 이 전화번호로 등록되어 있어요. 발급받은 카카오톡 패스를 확인해주세요.");
+        setSubmitError(t.errors.duplicate);
       } else if (data.status === "RATE_LIMITED") {
-        setSubmitError("요청이 너무 잦아요. 잠시 후 다시 시도해주세요.");
+        setSubmitError(t.errors.rateLimited);
       } else if (data.status === "BOT_CHECK_FAILED") {
-        setSubmitError("자동 입력 방지 확인에 실패했어요. 새로고침 후 다시 시도해주세요.");
+        setSubmitError(t.errors.botCheck);
       } else if (data.status === "INVALID_SCHOOL") {
-        setSubmitError("유효하지 않은 참여 링크예요. 커뮤니티에 안내된 링크로 다시 접속해주세요.");
+        setSubmitError(t.errors.invalidLink);
       } else {
-        setSubmitError("제출 중 문제가 발생했어요. 잠시 후 다시 시도해주세요.");
+        setSubmitError(t.errors.generic);
       }
       // 토큰은 1회용이라 실패하면 무효다. 비워서 위젯이 새 토큰을 내도록 한다.
       setTurnstileToken(null);
@@ -168,20 +174,21 @@ export function CompleteForm({
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <Label htmlFor="name" className={LABEL_CLASS}>
-              <span className="label-spread flex-1">이름</span>:
+              <span className={cn("flex-1", ko && "label-spread")}>{t.name}</span>:
             </Label>
             <Input
               id="name"
               className={FIELD_CLASS}
-              placeholder="이름을 입력해주세요"
+              placeholder={t.namePlaceholder}
               {...register("name")}
             />
           </div>
-          {errors.name && <p className={FIELD_ERROR_CLASS}>{errors.name.message}</p>}
+          {/* 검증 스키마는 서버와 공유해 한국어 메시지를 담고 있으므로, 화면에는 필드별 번역 문구를 보여준다. */}
+          {errors.name && <p className={FIELD_ERROR_CLASS}>{t.errors.name}</p>}
 
           <div className="flex items-center gap-2.5">
             <Label htmlFor="phone" className={LABEL_CLASS}>
-              <span className="label-spread flex-1">연락처</span>:
+              <span className={cn("flex-1", ko && "label-spread")}>{t.phone}</span>:
             </Label>
             <Controller
               control={control}
@@ -198,14 +205,14 @@ export function CompleteForm({
               )}
             />
           </div>
-          {errors.phone && <p className={FIELD_ERROR_CLASS}>{errors.phone.message}</p>}
+          {errors.phone && <p className={FIELD_ERROR_CLASS}>{t.errors.phone}</p>}
         </div>
       </div>
 
       <p className="text-center text-[clamp(12.5px,3.2cqw,16px)] leading-relaxed font-medium text-event-primary short:text-[clamp(11px,2.8cqw,13.5px)] short:leading-snug">
-        현장에서 카카오톡 패스만 보여주시면
+        {t.fastEntry[0]}
         <br />
-        대기표 없이 즉시 입장 가능합니다.
+        {t.fastEntry[1]}
       </p>
 
       {/* 약관 카드: 입력 카드와 톤을 구분해(테두리만) 정보 성격이 다름을 보여준다.
@@ -220,13 +227,13 @@ export function CompleteForm({
                 <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 {privacyConsentLabel}
               </Label>
-              <ConsentDialog doc={PRIVACY_CONSENT} />
+              <ConsentDialog doc={text.consent} triggerLabel={t.viewTerms} confirmLabel={t.confirm} />
             </div>
           )}
         />
         {errors.privacyAgreed && (
           <p className="text-[clamp(11.5px,2.9cqw,14px)] text-destructive short:text-[clamp(10px,2.6cqw,12.5px)]">
-            {errors.privacyAgreed.message}
+            {t.errors.privacy}
           </p>
         )}
       </div>
@@ -239,19 +246,19 @@ export function CompleteForm({
           </p>
         )}
         <EventCtaButton type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "카카오톡 패스 발송 중..." : "카카오톡으로 Fast Track 패스 받기"}
+          {isSubmitting ? t.submitting : t.submit}
         </EventCtaButton>
         {/* 응답은 알림톡 발송이 끝난 뒤에 오므로, 한동안 요청이 없던 뒤의 첫 신청은
             몇 초 걸릴 수 있다. 그 사이 참가자가 새로고침하거나 창을 닫지 않도록 안내한다. */}
         <p className="text-center text-[clamp(11px,2.9cqw,15px)] font-medium text-event-primary short:text-[clamp(10px,2.6cqw,12.5px)]">
           {isSubmitting ? (
             <>
-              잠시만 기다려주세요. 발송까지 몇 초 걸릴 수 있어요.
+              {t.waitNote[0]}
               <br />
-              화면을 닫거나 새로고침하지 마세요.
+              {t.waitNote[1]}
             </>
           ) : (
-            "*입장용 바코드가 포함된 카카오톡 알림톡이 즉시 발송됩니다."
+            t.sentNote
           )}
         </p>
       </div>

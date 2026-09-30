@@ -6,6 +6,7 @@ import { SurveyChoiceList } from "@/components/customer/survey-choice-list";
 import { SurveyProgressBar } from "@/components/customer/survey-progress-bar";
 import { SurveyQuestionText } from "@/components/customer/survey-question-text";
 import { ROUTES, type ChoiceLabel } from "@/lib/constants";
+import { localizeQuestions, useCustomerText, useLang } from "@/lib/i18n/customer";
 import { saveSurveyAnswers } from "@/lib/utils/survey-storage";
 import type { EventSummary, EventSurveyQuestion } from "@/types/event";
 import type { ParticipantAnswer } from "@/types/participant";
@@ -27,10 +28,13 @@ export function SurveyFlow({
   questions: EventSurveyQuestion[];
 }) {
   const navigate = useNavigate();
+  const [lang] = useLang();
+  const text = useCustomerText();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, ChoiceLabel>>({});
 
-  const question = questions[step];
+  // 화면에 보이는 문구만 번역한다 — 저장되는 답변은 문항 id + A~D 라 언어와 무관하다.
+  const question = localizeQuestions(questions, lang)[step];
   const isLastStep = step === questions.length - 1;
 
   function handleSelect(choice: ChoiceLabel) {
@@ -78,7 +82,7 @@ export function SurveyFlow({
           className="flex items-center gap-0.5 pr-1 text-[clamp(13px,3.4cqw,17px)] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:invisible"
         >
           <ChevronLeft className="size-4" />
-          이전
+          {text.back}
         </button>
       </div>
     </div>
