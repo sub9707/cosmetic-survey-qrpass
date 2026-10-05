@@ -1,14 +1,17 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
+import { count, desc } from "drizzle-orm";
 import { CHOICE_LABELS } from "@/lib/constants";
 import { EVENT } from "@/lib/data/event";
+import { getDb } from "@/lib/db/client";
 import { getRepositories } from "@/lib/db/provider";
+import { publicSurveyResponses } from "@/lib/db/schema";
 import { customerNoFromId } from "@/lib/utils/customer-no";
 import { todayDateString } from "@/lib/utils/date";
 import { eventPeriodState } from "@/lib/utils/event-period";
 import { eventPeriodSchema, schoolSettingsSchema } from "@/lib/validation/event";
 import { adminParticipantUpdateSchema } from "@/lib/validation/participant";
-import type { AdminQuestionStat } from "@/types/admin";
+import type { AdminPublicSurveyDailyStat, AdminQuestionStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
 import type { StaffSession } from "@/types/staff";
 import type { Env } from "../env";
@@ -269,6 +272,37 @@ adminRoutes.get("/events/:eventId/daily.csv", async (c) => {
     c,
     `${g.event.slug}-daily${suffix}-${todayDateString()}.csv`,
     "날짜,등록,입장,입장률",
+    rows,
+  );
+});
+
+/**
+ * 공개 설문 일자별 응답 인원. 공개 설문은 행사와 무관한 테이블이라 행사별로 나누지 않는다.
+ */
+function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
+  return getDb(c.env.DB)
+    .select({ date: publicSurveyResponses.surveyDate, count: count() })
+    .from(publicSurveyResponses)
+    .groupBy(publicSurveyResponses.surveyDate)
+    .orderBy(desc(publicSurveyResponses.surveyDate));
+}
+
+adminRoutes.get("/events/:eventId/public-survey-daily", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  return c.json({ daily: await publicSurveyDaily(c) });
+});
+
+adminRoutes.get("/events/:eventId/public-survey-daily.csv", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  const daily = await publicSurveyDaily(c);
+
+  const rows = daily.map((d) => `${d.date},${d.count}`);
+  return csvResponse(
+    c,
+    `${g.event.slug}-public-survey-daily-${todayDateString()}.csv`,
+    "날짜,응답 인원",
     rows,
   );
 });

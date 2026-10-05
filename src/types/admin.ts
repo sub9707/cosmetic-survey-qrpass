@@ -53,3 +53,10 @@ export interface AdminSchoolStat {
   /** 모집 마감 시각 (ISO 8601 UTC). null 이면 기한 없음. */
   endAt: string | null;
 }
+
+/** 공개 설문(/public-survey) 일자별(KST 응답일 기준) 응답 인원 */
+export interface AdminPublicSurveyDailyStat {
+  /** YYYY-MM-DD (KST) */
+  date: string;
+  count: number;
+}
