@@ -45,6 +45,7 @@ export const ROUTES = {
   eventPass: (slug: string, participantId: string) => `/event/${slug}/pass/${participantId}`,
   staffLogin: "/staff/login",
   staffEvent: (eventId: string) => `/staff/${eventId}`,
+  staffEventCheckIns: (eventId: string) => `/staff/${eventId}/check-ins`,
   staffEventScan: (eventId: string) => `/staff/${eventId}/scan`,
   adminLogin: "/admin/login",
   admin: "/admin",

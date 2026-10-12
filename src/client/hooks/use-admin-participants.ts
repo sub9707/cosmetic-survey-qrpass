@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
+import type { ConsoleApiBase } from "@/client/hooks/use-admin-event";
 import type { AdminCheckInResult } from "@/types/check-in";
 import type { AdminParticipantSummary } from "@/types/participant";
 
@@ -23,6 +24,7 @@ type ActionResult = { ok: true } | { ok: false; message: string };
  */
 export function useAdminParticipants(
   eventId: string | undefined,
+  apiBase: ConsoleApiBase,
   onPatched?: (participantId: string, fields: Partial<AdminParticipantSummary>) => void,
 ) {
   const [school, setSchoolState] = useState<string>(ALL_SCHOOLS);
@@ -47,7 +49,7 @@ export function useAdminParticipants(
       page: String(page),
       pageSize: String(CHECK_INS_PAGE_SIZE),
     });
-    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/participants/paged?${params}`)
+    fetch(`${apiBase}/events/${encodeURIComponent(eventId)}/participants/paged?${params}`)
       .then(async (res) => {
         if (cancelled) return;
         if (!res.ok) throw new Error("failed to load participants");
@@ -71,7 +73,7 @@ export function useAdminParticipants(
     return () => {
       cancelled = true;
     };
-  }, [eventId, school, page]);
+  }, [eventId, apiBase, school, page]);
 
   useEffect(() => reload(), [reload]);
 
@@ -94,7 +96,7 @@ export function useAdminParticipants(
 
   async function checkIn(participantId: string) {
     setActionError(null);
-    const res = await fetch(`/api/admin/participants/${participantId}/check-in`, { method: "POST" });
+    const res = await fetch(`${apiBase}/participants/${participantId}/check-in`, { method: "POST" });
     if (!res.ok) {
       setActionError("입장 확인 처리에 실패했어요.");
       return;
@@ -107,7 +109,7 @@ export function useAdminParticipants(
 
   async function cancelCheckIn(participantId: string) {
     setActionError(null);
-    const res = await fetch(`/api/admin/participants/${participantId}/check-in/cancel`, { method: "POST" });
+    const res = await fetch(`${apiBase}/participants/${participantId}/check-in/cancel`, { method: "POST" });
     if (!res.ok) {
       setActionError("입장 취소 처리에 실패했어요.");
       return;
@@ -118,7 +120,7 @@ export function useAdminParticipants(
   /** checkedInAtIso: 표준 ISO 문자열 (호출부에서 로컬 입력값을 변환해 전달) */
   async function updateCheckInTime(participantId: string, checkedInAtIso: string): Promise<ActionResult> {
     setActionError(null);
-    const res = await fetch(`/api/admin/participants/${participantId}/check-in`, {
+    const res = await fetch(`${apiBase}/participants/${participantId}/check-in`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ checkedInAt: checkedInAtIso }),
@@ -135,6 +137,7 @@ export function useAdminParticipants(
     setPage,
     state,
     actionError,
+    reload,
     checkIn,
     cancelCheckIn,
     updateCheckInTime,

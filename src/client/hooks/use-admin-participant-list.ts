@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
+import type { ConsoleApiBase } from "@/client/hooks/use-admin-event";
 import type { AdminParticipantSummary } from "@/types/participant";
 
 export const PARTICIPANTS_PAGE_SIZE = 20;
@@ -10,7 +11,10 @@ export type AdminParticipantListState =
   | { status: "ready"; participants: AdminParticipantSummary[]; total: number };
 
 /** 참여자 관리 화면: 대학별 전체 명단 페이지 조회 + 수정/삭제 액션. */
-export function useAdminParticipantList(eventId: string | undefined) {
+export function useAdminParticipantList(
+  eventId: string | undefined,
+  apiBase: ConsoleApiBase,
+) {
   const [school, setSchoolState] = useState<string>(ALL_SCHOOLS);
   const [page, setPage] = useState(1);
   const [state, setState] = useState<AdminParticipantListState>({ status: "loading" });
@@ -31,7 +35,7 @@ export function useAdminParticipantList(eventId: string | undefined) {
       page: String(page),
       pageSize: String(PARTICIPANTS_PAGE_SIZE),
     });
-    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/participants/paged?${params}`)
+    fetch(`${apiBase}/events/${encodeURIComponent(eventId)}/participants/paged?${params}`)
       .then(async (res) => {
         if (cancelled) return;
         if (!res.ok) throw new Error("failed to load participants");
@@ -52,13 +56,13 @@ export function useAdminParticipantList(eventId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [eventId, school, page]);
+  }, [eventId, apiBase, school, page]);
 
   useEffect(() => reload(), [reload]);
 
   async function removeParticipant(participantId: string) {
     setActionError(null);
-    const res = await fetch(`/api/admin/participants/${participantId}`, { method: "DELETE" });
+    const res = await fetch(`${apiBase}/participants/${participantId}`, { method: "DELETE" });
     if (!res.ok) {
       setActionError("삭제에 실패했어요.");
       return;
@@ -71,7 +75,7 @@ export function useAdminParticipantList(eventId: string | undefined) {
     input: { name: string; phone: string },
   ): Promise<{ ok: true } | { ok: false; message: string }> {
     setActionError(null);
-    const res = await fetch(`/api/admin/participants/${participantId}`, {
+    const res = await fetch(`${apiBase}/participants/${participantId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -91,6 +95,7 @@ export function useAdminParticipantList(eventId: string | undefined) {
     setPage,
     state,
     actionError,
+    reload,
     removeParticipant,
     updateParticipant,
   };

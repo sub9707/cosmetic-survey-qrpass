@@ -19,7 +19,6 @@ import PublicSurveyPage from "@/pages/public-survey-page";
 import StaffHomePage from "@/pages/staff-home-page";
 import StaffLayout from "@/pages/staff-layout";
 import StaffLoginPage from "@/pages/staff-login-page";
-import StaffRosterPage from "@/pages/staff-roster-page";
 import StaffScannerPage from "@/pages/staff-scanner-page";
 
 export function App() {
@@ -43,7 +42,9 @@ export function App() {
       <Route path="/staff/login" element={<StaffLoginPage />} />
       <Route path="/staff" element={<StaffHomePage />} />
       <Route path="/staff/:eventId" element={<StaffLayout />}>
-        <Route index element={<StaffRosterPage />} />
+        {/* 참여자/입장관리는 관리자 화면을 그대로 쓴다 (StaffLayout 이 /api/staff 로 돌려준다). */}
+        <Route index element={<AdminParticipantsPage />} />
+        <Route path="check-ins" element={<AdminCheckInsPage />} />
         <Route path="scan" element={<StaffScannerPage />} />
       </Route>
       <Route path="/admin/login" element={<AdminLoginPage />} />

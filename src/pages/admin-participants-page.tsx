@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AdminParticipantCard } from "@/components/admin/admin-participant-card";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminParticipantEditDialog } from "@/components/admin/admin-participant-edit-dialog";
 import { AdminSchoolFilter } from "@/components/admin/admin-school-filter";
 import { AdminSearchBox } from "@/components/admin/admin-search-box";
@@ -16,11 +17,20 @@ import { useAdminSearch } from "@/client/hooks/use-admin-search";
 import type { AdminParticipantSummary } from "@/types/participant";
 
 export default function AdminParticipantsPage() {
-  const { event, schools } = useAdminEvent();
-  const { school, setSchool, page, setPage, state, actionError, removeParticipant, updateParticipant } =
-    useAdminParticipantList(event.id);
+  const { event, schools, apiBase } = useAdminEvent();
+  const {
+    school,
+    setSchool,
+    page,
+    setPage,
+    state,
+    actionError,
+    reload,
+    removeParticipant,
+    updateParticipant,
+  } = useAdminParticipantList(event.id, apiBase);
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
-  const search = useAdminSearch(event.id);
+  const search = useAdminSearch(event.id, apiBase);
 
   // 검색 중에는 대학 필터/페이지를 무시하고 검색 결과만 보여준다.
   const searching = search.isSearching;
@@ -38,20 +48,27 @@ export default function AdminParticipantsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold">참여자 관리</h2>
-        {/* 페이지와 무관하게 전체 명단을 받는다 (대학 필터만 반영). */}
-        <a
-          href={
-            `/api/admin/events/${encodeURIComponent(event.id)}/participants.csv` +
-            (school && school !== ALL_SCHOOLS ? `?school=${encodeURIComponent(school)}` : "")
-          }
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
-        >
-          <Download />
-          전체 명단
-        </a>
-      </div>
+      <AdminPageHeader
+        title="참여자 관리"
+        onRefresh={() => {
+          reload();
+          search.refresh();
+        }}
+      >
+        {/* 페이지와 무관하게 전체 명단을 받는다 (대학 필터만 반영). 개인정보 일괄 반출이라 관리자만. */}
+        {apiBase === "/api/admin" && (
+          <a
+            href={
+              `/api/admin/events/${encodeURIComponent(event.id)}/participants.csv` +
+              (school && school !== ALL_SCHOOLS ? `?school=${encodeURIComponent(school)}` : "")
+            }
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
+          >
+            <Download />
+            전체 명단
+          </a>
+        )}
+      </AdminPageHeader>
 
       <AdminSearchBox
         id="participants-search"

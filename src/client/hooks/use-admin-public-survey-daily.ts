@@ -7,7 +7,11 @@ export type AdminPublicSurveyDailyState =
   | { status: "ready"; daily: AdminPublicSurveyDailyStat[] };
 
 /** 관리자 공개 설문 일자별 응답 인원: GET /api/admin/events/:eventId/public-survey-daily */
-export function useAdminPublicSurveyDaily(eventId: string | undefined): AdminPublicSurveyDailyState {
+export function useAdminPublicSurveyDaily(
+  eventId: string | undefined,
+  /** 값이 바뀌면 다시 받아온다 (새로고침 버튼). */
+  refreshKey = 0,
+): AdminPublicSurveyDailyState {
   const [state, setState] = useState<AdminPublicSurveyDailyState>({ status: "loading" });
 
   useEffect(() => {
@@ -29,7 +33,7 @@ export function useAdminPublicSurveyDaily(eventId: string | undefined): AdminPub
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, refreshKey]);
 
   return state;
 }

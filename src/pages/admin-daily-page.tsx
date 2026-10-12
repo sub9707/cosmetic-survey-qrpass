@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ALL_SCHOOLS, AdminSchoolSelect } from "@/components/admin/admin-school-filter";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -23,10 +24,13 @@ function rate(part: number, total: number): string {
 export default function AdminDailyPage() {
   const { event, schools } = useAdminEvent();
   const [school, setSchool] = useState<string>(ALL_SCHOOLS);
-  const state = useAdminDaily(event.id, school);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const state = useAdminDaily(event.id, school, refreshKey);
 
   return (
     <div className="space-y-8">
+      <AdminPageHeader title="일자별" onRefresh={() => setRefreshKey((k) => k + 1)} />
+
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold">일자별 참여 인원</h2>
@@ -98,14 +102,14 @@ export default function AdminDailyPage() {
           ))}
       </div>
 
-      <PublicSurveyDailySection eventId={event.id} />
+      <PublicSurveyDailySection eventId={event.id} refreshKey={refreshKey} />
     </div>
   );
 }
 
 /** 현장 공개 설문 일자별 응답 인원. 행사·대학과 무관하게 전체 응답 기준이다. */
-function PublicSurveyDailySection({ eventId }: { eventId: string }) {
-  const state = useAdminPublicSurveyDaily(eventId);
+function PublicSurveyDailySection({ eventId, refreshKey }: { eventId: string; refreshKey: number }) {
+  const state = useAdminPublicSurveyDaily(eventId, refreshKey);
 
   return (
     <div className="space-y-3">

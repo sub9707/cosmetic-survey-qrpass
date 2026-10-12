@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ConsoleApiBase } from "@/client/hooks/use-admin-event";
 import type { AdminParticipantSummary } from "@/types/participant";
 
 export type AdminSearchState =
@@ -27,7 +28,7 @@ const DEBOUNCE_MS = 400;
  * 응답 순서가 뒤집히는 경우(느린 요청이 늦게 도착)를 막으려고 요청마다 일련번호를
  * 붙이고 최신 것만 반영한다.
  */
-export function useAdminSearch(eventId: string) {
+export function useAdminSearch(eventId: string, apiBase: ConsoleApiBase) {
   const [query, setQuery] = useState("");
   const [state, setState] = useState<AdminSearchState>({ status: "idle" });
   const latest = useRef(0);
@@ -50,7 +51,7 @@ export function useAdminSearch(eventId: string) {
     const seq = ++latest.current;
     const timer = window.setTimeout(() => {
       fetch(
-        `/api/admin/events/${encodeURIComponent(eventId)}/search?q=${encodeURIComponent(q)}`,
+        `${apiBase}/events/${encodeURIComponent(eventId)}/search?q=${encodeURIComponent(q)}`,
       )
         .then(async (res) => {
           if (seq !== latest.current) return;
@@ -67,7 +68,7 @@ export function useAdminSearch(eventId: string) {
     return () => window.clearTimeout(timer);
   // state 는 중복 조회 판단에만 쓰므로 의존성에 넣지 않는다 (넣으면 매 응답마다 재실행된다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId, query]);
+  }, [eventId, apiBase, query]);
 
   const clear = useCallback(() => setQuery(""), []);
 
@@ -92,7 +93,7 @@ export function useAdminSearch(eventId: string) {
     // 입력 중인 검색어가 아직 조회 전이면(디바운스 대기·요청 중) 그 검색을 끊지 않는다.
     if (!q || q !== queryRef.current.trim()) return;
     const seq = ++latest.current;
-    fetch(`/api/admin/events/${encodeURIComponent(eventId)}/search?q=${encodeURIComponent(q)}`)
+    fetch(`${apiBase}/events/${encodeURIComponent(eventId)}/search?q=${encodeURIComponent(q)}`)
       .then(async (res) => {
         if (seq !== latest.current || !res.ok) return;
         const data = (await res.json()) as { participants: AdminParticipantSummary[] };
@@ -101,7 +102,7 @@ export function useAdminSearch(eventId: string) {
       .catch(() => {
         // 로컬 반영은 이미 끝났다 — 조용히 무시한다.
       });
-  }, [eventId]);
+  }, [eventId, apiBase]);
 
   return {
     query,

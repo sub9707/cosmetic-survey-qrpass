@@ -4,6 +4,7 @@ import { LogoutButton } from "@/components/shared/logout-button";
 import { StaffBottomNav } from "@/components/staff/staff-bottom-nav";
 import type { StaffOutletContext } from "@/client/hooks/use-staff-event-ctx";
 import { ROUTES } from "@/lib/constants";
+import type { AdminSchoolStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
 
 type State =
@@ -11,10 +12,11 @@ type State =
   | { status: "unauthorized" }
   | { status: "not-found" }
   | { status: "admin" }
-  | { status: "ready"; event: EventSummary; todayCount: number };
+  | { status: "ready"; event: EventSummary; todayCount: number; schools: AdminSchoolStat[] };
 
 /**
- * 스태프 셸: 세션/담당행사 확인을 한 번만 하고 하위 탭(입장명단/스캔)에 행사 정보를 내려준다.
+ * 스태프 셸: 세션/담당행사 확인을 한 번만 하고 하위 탭(참여자/입장관리/스캔)에 행사 정보를 내려준다.
+ * 참여자/입장관리 화면은 관리자 화면을 그대로 쓰고, API 만 /api/staff 로 바꿔 부른다.
  * 관리자(ADMIN)로 들어오면 관리자 셸로 되돌려 보낸다.
  */
 export default function StaffLayout() {
@@ -35,10 +37,16 @@ export default function StaffLayout() {
         const data = (await res.json()) as {
           event: EventSummary;
           todayCount: number;
+          schools?: AdminSchoolStat[];
           role: "STAFF" | "ADMIN";
         };
         if (data.role === "ADMIN") return setState({ status: "admin" });
-        setState({ status: "ready", event: data.event, todayCount: data.todayCount });
+        setState({
+          status: "ready",
+          event: data.event,
+          todayCount: data.todayCount,
+          schools: data.schools ?? [],
+        });
       })
       .catch(() => {
         if (!cancelled) setState({ status: "unauthorized" });
@@ -70,7 +78,12 @@ export default function StaffLayout() {
       <main className="min-w-0 flex-1 px-4 pt-4 pb-24">
         <Outlet
           context={
-            { event: state.event, todayCount: state.todayCount } satisfies StaffOutletContext
+            {
+              event: state.event,
+              schools: state.schools,
+              apiBase: "/api/staff",
+              todayCount: state.todayCount,
+            } satisfies StaffOutletContext
           }
         />
       </main>

@@ -9,7 +9,7 @@ export default function StaffScannerPage() {
       eventId={event.id}
       eventName={event.name}
       initialTodayCount={todayCount}
-      exitTo={ROUTES.staffEvent(event.id)}
+      exitTo={ROUTES.staffEventCheckIns(event.id)}
     />
   );
 }

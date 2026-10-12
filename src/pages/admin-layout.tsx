@@ -89,7 +89,13 @@ export default function AdminLayout() {
       </header>
       <main className="min-w-0 flex-1 px-4 pt-4 pb-24">
         <Outlet
-          context={{ event: state.event, schools: state.schools } satisfies AdminOutletContext}
+          context={
+            {
+              event: state.event,
+              schools: state.schools,
+              apiBase: "/api/admin",
+            } satisfies AdminOutletContext
+          }
         />
       </main>
       <AdminBottomNav eventId={state.event.id} />

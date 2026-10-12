@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AdminExportLinks } from "@/components/admin/admin-export-links";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import {
   AdminSchoolLinks,
   AdminSchoolOverview,
@@ -58,13 +59,25 @@ export default function AdminStatsPage() {
   const { event, schools } = useAdminEvent();
   // 선택한 대학은 아래 요약/알림톡/문항 분포에 모두 걸린다.
   const [school, setSchool] = useState<string>(ALL_SCHOOLS);
-  const state = useAdminStats(event.id, school);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const state = useAdminStats(event.id, school, refreshKey);
+  const header = <AdminPageHeader title="통계" onRefresh={() => setRefreshKey((k) => k + 1)} />;
 
   if (state.status === "loading") {
-    return <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중…</p>;
+    return (
+      <div className="space-y-6">
+        {header}
+        <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중…</p>
+      </div>
+    );
   }
   if (state.status === "error") {
-    return <p className="py-10 text-center text-sm text-destructive">통계를 불러오지 못했어요.</p>;
+    return (
+      <div className="space-y-6">
+        {header}
+        <p className="py-10 text-center text-sm text-destructive">통계를 불러오지 못했어요.</p>
+      </div>
+    );
   }
 
   const { stats, questions } = state;
@@ -75,6 +88,8 @@ export default function AdminStatsPage() {
 
   return (
     <div className="space-y-6">
+      {header}
+
       {schoolStats.length > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -11,6 +11,8 @@ export type AdminDailyState =
 export function useAdminDaily(
   eventId: string | undefined,
   school: string = ALL_SCHOOLS,
+  /** 값이 바뀌면 같은 조건으로 다시 받아온다 (새로고침 버튼). */
+  refreshKey = 0,
 ): AdminDailyState {
   const [state, setState] = useState<AdminDailyState>({ status: "loading" });
 
@@ -33,7 +35,7 @@ export function useAdminDaily(
     return () => {
       cancelled = true;
     };
-  }, [eventId, school]);
+  }, [eventId, school, refreshKey]);
 
   return state;
 }

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminSchoolFilter } from "@/components/admin/admin-school-filter";
 import { AdminSearchBox } from "@/components/admin/admin-search-box";
 import { AdminCheckInTimeDialog } from "@/components/admin/admin-check-in-time-dialog";
@@ -18,15 +19,25 @@ function formatDateTime(iso: string): string {
 }
 
 export default function AdminCheckInsPage() {
-  const { event, schools } = useAdminEvent();
-  const search = useAdminSearch(event.id);
+  const { event, schools, apiBase } = useAdminEvent();
+  const search = useAdminSearch(event.id, apiBase);
   // 입장 처리 결과를 검색 결과에도 즉시 반영한다 — 현장에서는 주로 검색해서 처리하므로,
   // 목록만 다시 받으면 검색 화면은 새로고침 전까지 "미입장"으로 남는다.
-  const { school, setSchool, page, setPage, state, actionError, checkIn, cancelCheckIn, updateCheckInTime } =
-    useAdminParticipants(event.id, (participantId, fields) => {
-      search.patch(participantId, fields);
-      search.refresh();
-    });
+  const {
+    school,
+    setSchool,
+    page,
+    setPage,
+    state,
+    actionError,
+    reload,
+    checkIn,
+    cancelCheckIn,
+    updateCheckInTime,
+  } = useAdminParticipants(event.id, apiBase, (participantId, fields) => {
+    search.patch(participantId, fields);
+    search.refresh();
+  });
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
 
   // 명단은 등록일과 무관하게 대학으로만 거른다 — 현장 입구에는 며칠 전 신청자도 온다.
@@ -51,7 +62,13 @@ export default function AdminCheckInsPage() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-sm font-bold">입장 처리 관리</h2>
+      <AdminPageHeader
+        title="입장 처리 관리"
+        onRefresh={() => {
+          reload();
+          search.refresh();
+        }}
+      />
 
       <AdminSearchBox
         id="check-ins-search"
