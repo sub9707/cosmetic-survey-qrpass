@@ -6,6 +6,7 @@ import { EVENT } from "@/lib/data/event";
 import { getDb } from "@/lib/db/client";
 import { getRepositories } from "@/lib/db/provider";
 import { publicSurveyResponses } from "@/lib/db/schema";
+import { KO_CONTENT } from "@/lib/public-survey/content/ko";
 import { customerNoFromId } from "@/lib/utils/customer-no";
 import { todayDateString } from "@/lib/utils/date";
 import { eventPeriodState } from "@/lib/utils/event-period";
@@ -287,6 +288,28 @@ function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
     .orderBy(desc(publicSurveyResponses.surveyDate));
 }
 
+/** 공개 설문 일자별 × 문항별 × 선택지 응답 수. 문항이 컬럼(q1~q5)이라 문항마다 따로 집계한다. */
+async function publicSurveyAnswerCounts(c: Ctx) {
+  const db = getDb(c.env.DB);
+  const columns = {
+    q1: publicSurveyResponses.q1,
+    q2: publicSurveyResponses.q2,
+    q3: publicSurveyResponses.q3,
+    q4: publicSurveyResponses.q4,
+    q5: publicSurveyResponses.q5,
+  };
+  const perQuestion = await Promise.all(
+    Object.entries(columns).map(async ([questionId, column]) => {
+      const rows = await db
+        .select({ date: publicSurveyResponses.surveyDate, choice: column, count: count() })
+        .from(publicSurveyResponses)
+        .groupBy(publicSurveyResponses.surveyDate, column);
+      return rows.map((r) => ({ ...r, questionId }));
+    }),
+  );
+  return perQuestion.flat();
+}
+
 adminRoutes.get("/events/:eventId/public-survey-daily", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -296,9 +319,37 @@ adminRoutes.get("/events/:eventId/public-survey-daily", async (c) => {
 adminRoutes.get("/events/:eventId/public-survey-daily.csv", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
-  const daily = await publicSurveyDaily(c);
+  const [daily, counts] = await Promise.all([publicSurveyDaily(c), publicSurveyAnswerCounts(c)]);
 
-  const rows = daily.map((d) => `${d.date},${d.count}`);
+  const byKey = new Map<string, number>();
+  for (const a of counts) {
+    for (const key of [`${a.date}:${a.questionId}:${a.choice}`, `전체:${a.questionId}:${a.choice}`]) {
+      byKey.set(key, (byKey.get(key) ?? 0) + a.count);
+    }
+  }
+  const questions = KO_CONTENT.questions.slice().sort((a, b) => a.order - b.order);
+  const dates = ["전체", ...daily.map((d) => d.date).sort()];
+
+  // 한 파일에 두 표를 담는다: 일자별 응답 인원 → 빈 줄 → 일자별 × 문항별 응답 분포("전체" 먼저).
+  const rows = [...daily.map((d) => `${d.date},${d.count}`), "", ""];
+  rows.push("날짜,문항번호,문항,A,B,C,D,응답수,A비율,B비율,C비율,D비율");
+  for (const date of dates) {
+    for (const q of questions) {
+      const per = CHOICE_LABELS.map((l) => byKey.get(`${date}:${q.id}:${l}`) ?? 0);
+      const total = per.reduce((sum, n) => sum + n, 0);
+      rows.push(
+        [
+          cell(date),
+          cell(q.order),
+          cell(q.question.replace(/\n/g, " ")),
+          ...per.map(cell),
+          cell(total),
+          ...per.map((n) => cell(rateOf(n, total))),
+        ].join(","),
+      );
+    }
+  }
+
   return csvResponse(
     c,
     `${g.event.slug}-public-survey-daily-${todayDateString()}.csv`,
