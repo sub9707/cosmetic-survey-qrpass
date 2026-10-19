@@ -19,6 +19,7 @@ app.route("/api/participants", participantRoutes);
 app.route("/api/events", eventRoutes);
 app.route("/api/public-survey", publicSurveyRoutes);
 app.route("/api/staff", staffRoutes);
+app.use("/api/admin/*", async (c) => c.json({ success: false, status: "SERVICE_ENDED" }, 410));
 app.route("/api/admin", adminRoutes);
 
 app.notFound((c) => {
