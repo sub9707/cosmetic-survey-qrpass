@@ -15,6 +15,10 @@ import { adminParticipantUpdateSchema } from "@/lib/validation/participant";
 import type { AdminPublicSurveyDailyStat, AdminQuestionStat } from "@/types/admin";
 import type { EventSummary } from "@/types/event";
 import type { StaffSession } from "@/types/staff";
+import {
+  SURVEY_DISTRIBUTION_XLSX_BASE64,
+  SURVEY_DISTRIBUTION_XLSX_NAME,
+} from "../assets/survey-distribution-xlsx";
 import type { Env } from "../env";
 import { getStaffSession } from "../session";
 
@@ -503,6 +507,18 @@ adminRoutes.get("/events/:eventId/school-answers.csv", async (c) => {
     "대학,문항번호,문항,A,B,C,D,응답수,A비율,B비율,C비율,D비율",
     rows,
   );
+});
+
+/** 설문 응답 분포 통계 엑셀 (정적 파일). */
+adminRoutes.get("/events/:eventId/survey-distribution.xlsx", async (c) => {
+  const g = await requireAssignedEvent(c, c.req.param("eventId"));
+  if (g instanceof Response) return g;
+  const bytes = Uint8Array.from(atob(SURVEY_DISTRIBUTION_XLSX_BASE64), (ch) => ch.charCodeAt(0));
+  const name = SURVEY_DISTRIBUTION_XLSX_NAME;
+  return c.body(bytes, 200, {
+    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "Content-Disposition": `attachment; filename="survey-distribution.xlsx"; filename*=UTF-8''${encodeURIComponent(name)}`,
+  });
 });
 
 /**

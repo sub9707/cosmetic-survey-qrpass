@@ -4,10 +4,8 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminParticipantEditDialog } from "@/components/admin/admin-participant-edit-dialog";
 import { AdminSchoolFilter } from "@/components/admin/admin-school-filter";
 import { AdminSearchBox } from "@/components/admin/admin-search-box";
-import { ALL_SCHOOLS } from "@/components/admin/admin-school-filter";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
 import {
   PARTICIPANTS_PAGE_SIZE,
@@ -54,21 +52,7 @@ export default function AdminParticipantsPage() {
           reload();
           search.refresh();
         }}
-      >
-        {/* 페이지와 무관하게 전체 명단을 받는다 (대학 필터만 반영). 개인정보 일괄 반출이라 관리자만. */}
-        {apiBase === "/api/admin" && (
-          <a
-            href={
-              `/api/admin/events/${encodeURIComponent(event.id)}/participants.csv` +
-              (school && school !== ALL_SCHOOLS ? `?school=${encodeURIComponent(school)}` : "")
-            }
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
-          >
-            <Download />
-            전체 명단
-          </a>
-        )}
-      </AdminPageHeader>
+      />
 
       <AdminSearchBox
         id="participants-search"

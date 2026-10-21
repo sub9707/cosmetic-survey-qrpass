@@ -13,27 +13,19 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { AdminSchoolStat } from "@/types/admin";
 
-function rate(part: number, total: number): string {
-  return total > 0 ? `${((part / total) * 100).toFixed(1)}%` : "-";
-}
-
 /** 대학별 발급/입장 현황 표 — 필터와 무관하게 항상 행사 전체를 보여준다. */
 export function AdminSchoolOverview({ schools }: { schools: AdminSchoolStat[] }) {
   if (schools.length === 0) return null;
 
   const sum = (pick: (s: AdminSchoolStat) => number) => schools.reduce((t, s) => t + pick(s), 0);
-  const totalRegistered = sum((s) => s.registered);
-  const totalCheckedIn = sum((s) => s.checkedIn);
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>대학</TableHead>
-          <TableHead className="text-right">발급</TableHead>
           <TableHead className="text-right">잔여</TableHead>
           <TableHead className="text-right">입장</TableHead>
-          <TableHead className="text-right">입장률</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -51,30 +43,16 @@ export function AdminSchoolOverview({ schools }: { schools: AdminSchoolStat[] })
                 />
               </span>
             </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {s.registered}
-              <span className="text-muted-foreground">/{s.capacity}</span>
-            </TableCell>
             <TableCell className="text-right tabular-nums">{s.remaining}</TableCell>
             <TableCell className="text-right tabular-nums">{s.checkedIn}</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {rate(s.checkedIn, s.registered)}
-            </TableCell>
           </TableRow>
         ))}
       </TableBody>
       <TableFooter>
         <TableRow>
           <TableCell>합계</TableCell>
-          <TableCell className="text-right tabular-nums">
-            {totalRegistered}
-            <span className="text-muted-foreground">/{sum((s) => s.capacity)}</span>
-          </TableCell>
           <TableCell className="text-right tabular-nums">{sum((s) => s.remaining)}</TableCell>
-          <TableCell className="text-right tabular-nums">{totalCheckedIn}</TableCell>
-          <TableCell className="text-right tabular-nums">
-            {rate(totalCheckedIn, totalRegistered)}
-          </TableCell>
+          <TableCell className="text-right tabular-nums">{sum((s) => s.checkedIn)}</TableCell>
         </TableRow>
       </TableFooter>
     </Table>

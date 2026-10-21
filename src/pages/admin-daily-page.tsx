@@ -1,8 +1,6 @@
-import { Download } from "lucide-react";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ALL_SCHOOLS, AdminSchoolSelect } from "@/components/admin/admin-school-filter";
-import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -15,7 +13,6 @@ import {
 import { useAdminEvent } from "@/client/hooks/use-admin-event";
 import { useAdminDaily } from "@/client/hooks/use-admin-daily";
 import { useAdminPublicSurveyDaily } from "@/client/hooks/use-admin-public-survey-daily";
-import { cn } from "@/lib/utils";
 
 function rate(part: number, total: number): string {
   return total > 0 ? `${((part / total) * 100).toFixed(1)}%` : "-";
@@ -34,13 +31,6 @@ export default function AdminDailyPage() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold">일자별 참여 인원</h2>
-          <a
-            href={`/api/admin/events/${encodeURIComponent(event.id)}/daily.csv?school=${encodeURIComponent(school)}`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
-          >
-            <Download />
-            엑셀 다운로드
-          </a>
         </div>
 
         <AdminSchoolSelect
@@ -115,13 +105,6 @@ function PublicSurveyDailySection({ eventId, refreshKey }: { eventId: string; re
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold">현장 설문 응답 인원</h2>
-        <a
-          href={`/api/admin/events/${encodeURIComponent(eventId)}/public-survey-daily.csv`}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
-        >
-          <Download />
-          엑셀 다운로드
-        </a>
       </div>
 
       {state.status === "loading" && (

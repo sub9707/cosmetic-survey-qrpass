@@ -105,11 +105,6 @@ export default function AdminStatsPage() {
         <h2 className="text-sm font-bold">요약 · {selectedName}</h2>
         <div className="grid grid-cols-2 gap-2">
           <StatTile label="누적 참여자" value={stats.totalParticipants} />
-          <StatTile
-            label="누적 입장"
-            value={stats.totalCheckedIn}
-            sub={`입장률 ${pct(stats.totalCheckedIn, stats.totalParticipants)}`}
-          />
         </div>
       </section>
 
@@ -143,7 +138,7 @@ export default function AdminStatsPage() {
         </section>
       )}
 
-      <AdminExportLinks eventId={event.id} school={school} />
+      <AdminExportLinks eventId={event.id} />
     </div>
   );
 }

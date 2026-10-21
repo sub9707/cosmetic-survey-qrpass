@@ -14,7 +14,7 @@ export function AdminPageHeader({
 }: {
   title: string;
   onRefresh: () => void;
-  /** 새로고침 옆에 둘 추가 버튼 (엑셀 다운로드 등) */
+  /** 새로고침 옆에 둘 추가 버튼 */
   children?: ReactNode;
 }) {
   const [spinning, setSpinning] = useState(false);
