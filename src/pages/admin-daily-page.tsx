@@ -106,6 +106,9 @@ function PublicSurveyDailySection({ eventId, refreshKey }: { eventId: string; re
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold">현장 설문 응답 인원</h2>
       </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        현장 대기줄 고객이 QR로 접속해 키오스크와 같은 설문을 온라인으로 진행한 응답입니다.
+      </p>
 
       {state.status === "loading" && (
         <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중…</p>
