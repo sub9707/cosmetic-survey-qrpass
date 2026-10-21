@@ -48,3 +48,5 @@ CLAUDE.md
 AGENTS.md
 
 /temp
+# 원격 D1 백업 (개인정보 암호문 포함)
+/backups/

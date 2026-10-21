@@ -1,11 +1,11 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
-import { count, desc } from "drizzle-orm";
+import { count, inArray } from "drizzle-orm";
 import { CHOICE_LABELS } from "@/lib/constants";
 import { EVENT } from "@/lib/data/event";
 import { getDb } from "@/lib/db/client";
 import { getRepositories } from "@/lib/db/provider";
-import { publicSurveyResponses } from "@/lib/db/schema";
+import { kioskResponses, publicSurveyResponses } from "@/lib/db/schema";
 import { KO_CONTENT } from "@/lib/public-survey/content/ko";
 import { customerNoFromId } from "@/lib/utils/customer-no";
 import { todayDateString } from "@/lib/utils/date";
@@ -277,34 +277,71 @@ adminRoutes.get("/events/:eventId/daily.csv", async (c) => {
   );
 });
 
+/** 학교별 행사일 (KST). 현장 설문은 행사일 응답만 세고, 키오스크 응답은 학교의 행사일로 합산한다. */
+const SCHOOL_EVENT_DATES: Record<string, string> = {
+  ewha: "2026-09-29",
+  sookmyung: "2026-10-01",
+  hongik: "2026-10-06",
+  duksung: "2026-10-13",
+};
+const EVENT_DATES = Object.values(SCHOOL_EVENT_DATES);
+
 /**
- * 공개 설문 일자별 응답 인원. 공개 설문은 행사와 무관한 테이블이라 행사별로 나누지 않는다.
+ * 현장 설문 일자별 응답 인원 = 공개 설문(행사일) + 키오스크.
  */
-function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
-  return getDb(c.env.DB)
-    .select({ date: publicSurveyResponses.surveyDate, count: count() })
-    .from(publicSurveyResponses)
-    .groupBy(publicSurveyResponses.surveyDate)
-    .orderBy(desc(publicSurveyResponses.surveyDate));
+async function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
+  const db = getDb(c.env.DB);
+  const [survey, kiosk] = await Promise.all([
+    db
+      .select({ date: publicSurveyResponses.surveyDate, count: count() })
+      .from(publicSurveyResponses)
+      .where(inArray(publicSurveyResponses.surveyDate, EVENT_DATES))
+      .groupBy(publicSurveyResponses.surveyDate),
+    db
+      .select({ school: kioskResponses.schoolCode, count: count() })
+      .from(kioskResponses)
+      .groupBy(kioskResponses.schoolCode),
+  ]);
+
+  const byDate = new Map(survey.map((r) => [r.date, r.count]));
+  for (const k of kiosk) {
+    const date = SCHOOL_EVENT_DATES[k.school];
+    if (date) byDate.set(date, (byDate.get(date) ?? 0) + k.count);
+  }
+  return [...byDate]
+    .map(([date, n]) => ({ date, count: n }))
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** 공개 설문 일자별 × 문항별 × 선택지 응답 수. 문항이 컬럼(q1~q5)이라 문항마다 따로 집계한다. */
+/** 현장 설문 일자별 × 문항별 × 선택지 응답 수. 문항이 컬럼(q1~q5)이라 문항마다 따로 집계한다. */
 async function publicSurveyAnswerCounts(c: Ctx) {
   const db = getDb(c.env.DB);
   const columns = {
-    q1: publicSurveyResponses.q1,
-    q2: publicSurveyResponses.q2,
-    q3: publicSurveyResponses.q3,
-    q4: publicSurveyResponses.q4,
-    q5: publicSurveyResponses.q5,
-  };
+    q1: [publicSurveyResponses.q1, kioskResponses.q1],
+    q2: [publicSurveyResponses.q2, kioskResponses.q2],
+    q3: [publicSurveyResponses.q3, kioskResponses.q3],
+    q4: [publicSurveyResponses.q4, kioskResponses.q4],
+    q5: [publicSurveyResponses.q5, kioskResponses.q5],
+  } as const;
   const perQuestion = await Promise.all(
-    Object.entries(columns).map(async ([questionId, column]) => {
-      const rows = await db
-        .select({ date: publicSurveyResponses.surveyDate, choice: column, count: count() })
-        .from(publicSurveyResponses)
-        .groupBy(publicSurveyResponses.surveyDate, column);
-      return rows.map((r) => ({ ...r, questionId }));
+    Object.entries(columns).map(async ([questionId, [surveyColumn, kioskColumn]]) => {
+      const [survey, kiosk] = await Promise.all([
+        db
+          .select({ date: publicSurveyResponses.surveyDate, choice: surveyColumn, count: count() })
+          .from(publicSurveyResponses)
+          .where(inArray(publicSurveyResponses.surveyDate, EVENT_DATES))
+          .groupBy(publicSurveyResponses.surveyDate, surveyColumn),
+        db
+          .select({ school: kioskResponses.schoolCode, choice: kioskColumn, count: count() })
+          .from(kioskResponses)
+          .groupBy(kioskResponses.schoolCode, kioskColumn),
+      ]);
+      return [
+        ...survey,
+        ...kiosk
+          .filter((k) => SCHOOL_EVENT_DATES[k.school])
+          .map((k) => ({ date: SCHOOL_EVENT_DATES[k.school], choice: k.choice, count: k.count })),
+      ].map((r) => ({ ...r, questionId }));
     }),
   );
   return perQuestion.flat();

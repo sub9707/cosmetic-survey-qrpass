@@ -210,6 +210,30 @@ export const publicSurveyResponses = sqliteTable(
   (t) => [index("public_survey_responses_date_idx").on(t.surveyDate)],
 );
 
+/**
+ * 키오스크(외부 장비) 설문 응답. 앱이 쓰지 않고 장비 데이터를 들여온 것이다.
+ * 현장 설문 통계에서 공개 설문 응답과 합산한다 (school_code → 행사일).
+ */
+export const kioskResponses = sqliteTable(
+  "kiosk_responses",
+  {
+    idx: integer("idx").primaryKey({ autoIncrement: true }),
+    /** event_schools.code */
+    schoolCode: text("school_code").notNull(),
+    q1: text("q1").notNull(),
+    q2: text("q2").notNull(),
+    q3: text("q3").notNull(),
+    q4: text("q4").notNull(),
+    q5: text("q5").notNull(),
+    result: text("result").notNull(),
+    /** KST YYYY-MM-DD */
+    surveyDate: text("survey_date").notNull(),
+    /** KST HH:mm:ss */
+    surveyTime: text("survey_time").notNull(),
+  },
+  (t) => [index("kiosk_responses_school_idx").on(t.schoolCode)],
+);
+
 export const schema = {
   events,
   eventSchools,
@@ -220,4 +244,5 @@ export const schema = {
   eventStaff,
   checkIns,
   publicSurveyResponses,
+  kioskResponses,
 };
