@@ -47,6 +47,9 @@ function schoolFilter(schoolCode?: string) {
   return schoolCode ? eq(participantsTable.schoolCode, schoolCode) : undefined;
 }
 
+/** inArray 한 번에 넣는 값 개수 (D1 바인딩 파라미터 상한 100 미만) */
+const IN_CHUNK = 90;
+
 /** 현장 검색 결과 상한. 스태프가 눈으로 훑을 수 있는 범위로 자른다. */
 const SEARCH_LIMIT = 100;
 
@@ -70,15 +73,24 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
     const byId = new Map<string, string>();
     const ids = rows.filter((r) => r.checkedInAt).map((r) => r.id);
     if (ids.length > 0) {
-      const logs = await db
-        .select({
-          participantId: checkInsTable.participantId,
-          staffName: staffTable.name,
-          at: checkInsTable.checkedInAt,
-        })
-        .from(checkInsTable)
-        .innerJoin(staffTable, eq(checkInsTable.staffId, staffTable.id))
-        .where(inArray(checkInsTable.participantId, ids));
+      // D1 은 쿼리당 바인딩 파라미터가 100개까지라, 전체 명단 내보내기처럼 많을 때는 나눠 조회한다.
+      const chunks: string[][] = [];
+      for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK));
+      const logs = (
+        await Promise.all(
+          chunks.map((chunk) =>
+            db
+              .select({
+                participantId: checkInsTable.participantId,
+                staffName: staffTable.name,
+                at: checkInsTable.checkedInAt,
+              })
+              .from(checkInsTable)
+              .innerJoin(staffTable, eq(checkInsTable.staffId, staffTable.id))
+              .where(inArray(checkInsTable.participantId, chunk)),
+          ),
+        )
+      ).flat();
       const latestAt = new Map<string, string>();
       for (const log of logs) {
         if (!latestAt.has(log.participantId) || log.at >= (latestAt.get(log.participantId) as string)) {
