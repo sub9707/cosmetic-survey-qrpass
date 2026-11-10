@@ -1,10 +1,7 @@
 import { maskPhone } from "@/lib/utils/phone";
 import type { NotificationSender } from "@/lib/notify/provider";
 
-/**
- * 실제 카카오 발신 프로필/템플릿 승인 전까지 쓰는 mock 발송기.
- * 전화번호는 절대 전체 노출하지 않고 마스킹해서만 로그한다 (draft.md §17).
- */
+/** 콘솔 로그만 남기는 개발용 발송기. 전화번호는 마스킹해서 기록한다. */
 export const mockKakaoSender: NotificationSender = {
   async send({ participant, passUrl }) {
     console.log(

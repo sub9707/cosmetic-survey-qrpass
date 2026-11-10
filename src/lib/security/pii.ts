@@ -1,11 +1,6 @@
 /**
- * 참가자 이름/전화번호처럼 "다시 평문으로 보여줘야 하는" 개인정보의 양방향 암호화 (AES-256-GCM)
- * + 전화번호 중복확인용 블라인드 인덱스(HMAC-SHA256).
- *
- * Cloudflare Workers 런타임용 — Web Crypto(`crypto.subtle`)만 사용하며 모든 함수가 async.
- * 키는 `PII_ENCRYPTION_KEY`(64자리 hex = 32바이트) 를 인자로 받는다.
- *
- * ⚠️ 키를 분실/교체하면 그 전에 저장된 값은 복호화 불가 + 블라인드 인덱스도 값이 달라져 중복확인이 깨진다.
+ * 참가자 개인정보 암호화(AES-256-GCM)와 전화번호 블라인드 인덱스(HMAC-SHA256).
+ * 키(`PII_ENCRYPTION_KEY`)를 교체하면 기존 데이터를 복호화할 수 없고 중복 확인도 깨진다.
  */
 
 const IV_LENGTH = 12; // GCM 권장 nonce 길이
@@ -24,7 +19,7 @@ function bytesToHex(bytes: Uint8Array): string {
   return s;
 }
 
-/** 같은 키 hex에 대해 import된 CryptoKey를 재사용한다. */
+/** 키 hex 별로 import 한 CryptoKey 를 재사용한다. */
 const keyCache = new Map<string, Promise<{ aes: CryptoKey; hmac: CryptoKey }>>();
 
 function getKeys(keyHex: string): Promise<{ aes: CryptoKey; hmac: CryptoKey }> {
@@ -54,7 +49,7 @@ export async function encryptPii(keyHex: string, plain: string): Promise<string>
   const buf = new Uint8Array(
     await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: TAG_LENGTH_BITS }, aes, data),
   );
-  // Web Crypto는 ciphertext || tag(16B) 를 이어붙여 반환한다. 뒤 16바이트가 tag.
+  // Web Crypto 는 ciphertext 뒤에 16바이트 tag 를 붙여 반환한다.
   const tag = buf.slice(buf.length - 16);
   const cipher = buf.slice(0, buf.length - 16);
   return `${bytesToHex(iv)}:${bytesToHex(tag)}:${bytesToHex(cipher)}`;
@@ -79,17 +74,14 @@ export async function decryptPii(keyHex: string, stored: string): Promise<string
   return new TextDecoder().decode(plainBuf);
 }
 
-/**
- * 전화번호 중복등록 확인용 블라인드 인덱스. 값이 같으면 항상 같은 해시가 나와야
- * DB에서 UNIQUE/WHERE로 조회할 수 있다 (encryptPii는 매번 IV가 달라 조회에 못 씀).
- */
+/** 전화번호 중복 확인용 블라인드 인덱스. 암호문은 IV 가 매번 달라 조회에 쓸 수 없다. */
 export async function hashPhoneForLookup(keyHex: string, normalizedPhone: string): Promise<string> {
   const { hmac } = await getKeys(keyHex);
   const sig = await crypto.subtle.sign("HMAC", hmac, new TextEncoder().encode(normalizedPhone));
   return bytesToHex(new Uint8Array(sig));
 }
 
-/** 검색어/이름 비교용 정규화 — 공백을 없애고 유니코드 정규형과 대소문자를 맞춘다. */
+/** 검색 비교용 정규화 (공백 제거, NFC, 소문자) */
 export function normalizeForSearch(text: string): string {
   return text.normalize("NFC").replace(/\s+/g, "").toLowerCase();
 }

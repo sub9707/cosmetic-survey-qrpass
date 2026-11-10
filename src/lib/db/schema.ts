@@ -9,11 +9,9 @@ import {
 import { EVENT_STATUSES, NOTIFICATION_STATUSES, STAFF_ROLES } from "@/lib/constants";
 
 /**
- * Cloudflare D1 (SQLite) 스키마. 구 MySQL 스키마(schema.mysql.ts)의 SQLite 이식본.
- * - 모든 시각 컬럼은 ISO 8601 UTC 문자열(text)로 저장 — 앱이 `new Date().toISOString()` 으로 쓰고
- *   `strftime('%Y-%m-%d', datetime(col, '+9 hours'))` 로 KST 날짜를 뽑는다.
- * - enum 은 SQLite에 없으므로 text + drizzle `{ enum }` 힌트(+ CHECK).
- * - boolean 은 integer 0/1.
+ * D1 (SQLite) 스키마.
+ * - 시각은 ISO 8601 UTC 문자열로 저장하고, KST 날짜는 `datetime(col, '+9 hours')` 로 뽑는다.
+ * - enum 은 text, boolean 은 integer 0/1 로 저장한다.
  */
 
 const isoNow = () => new Date().toISOString();
@@ -31,16 +29,10 @@ export const events = sqliteTable("events", {
 }, (t) => [uniqueIndex("events_slug_idx").on(t.slug)]);
 
 /**
- * 행사별 배포 채널(대학 커뮤니티) + 선착순 정원.
- *
- * 정원 한도(capacity)와 발급 카운터(issued_count)를 같은 행에 두는 것이 핵심이다.
- * 그래야 참가자 등록이 `UPDATE ... WHERE issued_count < capacity` 조건부 UPDATE **한 번**으로
- * 정원을 원자적으로 확보할 수 있다 (D1은 쓰기를 직렬화한다).
- *
- * 식별자가 두 개인 이유:
- * - code      : 내부 슬러그(dongduk 등). participants.school_code / 통계 GROUP BY / CSV 에 쓴다.
- * - link_code : 배포 URL(/event/:slug/u/:linkCode)에 노출되는 불투명 코드. 학교를 유추할 수
- *               없어야 하며, 유출되면 이 값만 바꿔 기존 링크를 무효화한다.
+ * 행사별 배포 채널(대학)과 선착순 정원.
+ * capacity 와 issued_count 를 같은 행에 두어 조건부 UPDATE 한 번으로 정원을 원자적으로 확보한다.
+ * - code: 내부 슬러그 (집계, CSV)
+ * - link_code: 배포 URL 에 노출되는 코드. 학교를 유추할 수 없어야 한다.
  */
 export const eventSchools = sqliteTable(
   "event_schools",
@@ -53,10 +45,7 @@ export const eventSchools = sqliteTable(
     name: text("name").notNull(),
     capacity: integer("capacity").notNull().default(250),
     issuedCount: integer("issued_count").notNull().default(0),
-    /**
-     * 이 채널의 모집 마감 시각 (ISO 8601 UTC, 경계는 미만). null 이면 기한 제한 없음.
-     * 학교마다 행사일이 달라 행사 전체 기간(events.start_at/end_at)과 별개로 둔다.
-     */
+    /** 모집 마감 시각 (ISO 8601 UTC, 미만). null 이면 기한 없음. */
     endAt: text("end_at"),
     sortOrder: integer("sort_order").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
@@ -65,7 +54,6 @@ export const eventSchools = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.eventId, t.code] }),
-    // 전역 유니크 — 링크 코드만으로 바로 찾을 수 있어야 한다
     uniqueIndex("event_schools_link_code_idx").on(t.linkCode),
   ],
 );
@@ -94,22 +82,16 @@ export const participants = sqliteTable(
     eventId: text("event_id")
       .notNull()
       .references(() => events.id),
-    /**
-     * 유입 대학 (event_schools.code). 링크에서 파생된 채널 값이라 PII가 아니며,
-     * SQL GROUP BY 집계 대상이므로 반드시 평문으로 저장한다.
-     * 컬럼은 nullable — SQLite ALTER 제약(기존 행) 때문이고, 앱 단에서는 필수다.
-     */
+    /** 유입 대학 (event_schools.code). 집계 대상이라 평문으로 저장한다. */
     schoolCode: text("school_code"),
-    /** AES-256-GCM 암호문 (src/lib/security/pii.ts). 평문 저장 금지. */
+    /** AES-256-GCM 암호문 */
     name: text("name").notNull(),
     phone: text("phone").notNull(),
-    /** 전화번호 HMAC 블라인드 인덱스 — 같은 행사 중복등록 차단용 */
+    /** 전화번호 블라인드 인덱스 (중복 등록 차단) */
     phoneLookupHash: text("phone_lookup_hash").notNull(),
     privacyAgreed: integer("privacy_agreed", { mode: "boolean" }).notNull(),
     marketingAgreed: integer("marketing_agreed", { mode: "boolean" }).notNull().default(false),
-    /** 스캔 조회용 단방향 해시 */
     qrTokenHash: text("qr_token_hash").notNull(),
-    /** QR 원문 토큰 — 업로드 실패 시 재생성용 (D1 이후엔 저장만) */
     qrToken: text("qr_token"),
     qrImageUrl: text("qr_image_url"),
     notificationStatus: text("notification_status", { enum: NOTIFICATION_STATUSES })
@@ -123,7 +105,6 @@ export const participants = sqliteTable(
     index("participants_created_at_idx").on(t.createdAt),
     index("participants_event_school_idx").on(t.eventId, t.schoolCode),
     uniqueIndex("participants_qr_token_hash_idx").on(t.qrTokenHash),
-    // 같은 행사에 같은 번호로 중복 등록 방지 (동시요청 레이스까지 DB 제약으로 차단)
     uniqueIndex("participants_event_phone_lookup_idx").on(t.eventId, t.phoneLookupHash),
   ],
 );
@@ -186,21 +167,17 @@ export const checkIns = sqliteTable(
   ],
 );
 
-/**
- * 공개 설문(/public-survey) 익명 응답. 참가자·행사와 연결하지 않고 한 번 참여할 때마다 한 행씩 쌓는다
- * (중복 제한 없음). 조회 편의를 위해 일자·시간을 KST 로 나눠 저장한다.
- */
+/** 공개 설문 익명 응답. 참여마다 한 행씩 쌓으며, 일자·시간을 KST 로 나눠 저장한다. */
 export const publicSurveyResponses = sqliteTable(
   "public_survey_responses",
   {
     idx: integer("idx").primaryKey({ autoIncrement: true }),
-    /** 문항별 선택지 라벨 (A~D) */
     q1: text("q1").notNull(),
     q2: text("q2").notNull(),
     q3: text("q3").notNull(),
     q4: text("q4").notNull(),
     q5: text("q5").notNull(),
-    /** 추천 루틴명 = 결과 화면 헤드라인 (예: "집중 화잘먹 콜라겐 루틴!", src/lib/public-survey/result.ts RESULT_NAMES) */
+    /** 추천 루틴명 (RESULT_NAMES) */
     result: text("result").notNull(),
     /** KST YYYY-MM-DD */
     surveyDate: text("survey_date").notNull(),

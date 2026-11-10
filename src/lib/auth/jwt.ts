@@ -2,7 +2,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { STAFF_SESSION_TTL_SECONDS, type StaffRole } from "@/lib/constants";
 import type { StaffSession } from "@/types/staff";
 
-/** jose = Web Crypto 기반 → Cloudflare Workers에서 그대로 동작. 서명 키는 `JWT_SECRET`. */
+/** 서명 키는 `JWT_SECRET` */
 function secretKey(secret: string): Uint8Array {
   if (!secret) throw new Error("JWT_SECRET이 비어 있습니다.");
   return new TextEncoder().encode(secret);

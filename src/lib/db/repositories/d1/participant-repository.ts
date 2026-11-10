@@ -26,12 +26,12 @@ import type { AdminDailyStat, AdminEventStats, AdminSchoolStat } from "@/types/a
 import type { AdminCheckInResult, CheckInResult } from "@/types/check-in";
 import type { AdminParticipantSummary, Participant, ParticipantInput } from "@/types/participant";
 
-/** ISO(UTC) 문자열 컬럼을 KST 기준 YYYY-MM-DD 로 (SQLite strftime). */
+/** ISO(UTC) 컬럼 -> KST YYYY-MM-DD */
 function kstDate(col: unknown) {
   return sql<string>`strftime('%Y-%m-%d', datetime(${col}, '+9 hours'))`;
 }
 
-/** date(YYYY-MM-DD KST) → [startIso, endIso) UTC 경계 */
+/** KST 날짜 -> [startIso, endIso) UTC 범위 */
 function kstDayRange(date: string): [string, string] {
   const start = new Date(`${date}T00:00:00+09:00`);
   return [start.toISOString(), new Date(start.getTime() + 24 * 60 * 60 * 1000).toISOString()];
@@ -42,15 +42,15 @@ function isDuplicatePhoneError(err: unknown): boolean {
   return /UNIQUE constraint failed:.*phone_lookup/i.test(msg);
 }
 
-/** 통계/목록 공통 — schoolCode 가 주어졌을 때만 대학 조건을 건다. */
+/** schoolCode 가 있을 때만 대학 조건을 건다. */
 function schoolFilter(schoolCode?: string) {
   return schoolCode ? eq(participantsTable.schoolCode, schoolCode) : undefined;
 }
 
-/** inArray 한 번에 넣는 값 개수 (D1 바인딩 파라미터 상한 100 미만) */
+/** inArray 청크 크기 (D1 바인딩 파라미터 상한 100) */
 const IN_CHUNK = 90;
 
-/** 현장 검색 결과 상한. 스태프가 눈으로 훑을 수 있는 범위로 자른다. */
+/** 검색 결과 상한 */
 const SEARCH_LIMIT = 100;
 
 /** D1 결과에서 영향받은 행 수 */
@@ -63,17 +63,14 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
   const dec = (s: string) => decryptPii(piiKey, s);
   const lookup = (s: string) => hashPhoneForLookup(piiKey, s);
 
-  /**
-   * 조회 결과 행 -> 관리자 화면용 요약. 복호화는 여기 한 곳에서만 하고,
-   * 입장 처리자 이름은 check_ins 최신 기록에서 한 번의 조회로 붙인다.
-   */
+  /** 조회 행을 복호화해 관리자용 요약으로 바꾸고, 최근 입장 처리자 이름을 붙인다. */
   async function hydrate(
     rows: (typeof participantsTable.$inferSelect)[],
   ): Promise<AdminParticipantSummary[]> {
     const byId = new Map<string, string>();
     const ids = rows.filter((r) => r.checkedInAt).map((r) => r.id);
     if (ids.length > 0) {
-      // D1 은 쿼리당 바인딩 파라미터가 100개까지라, 전체 명단 내보내기처럼 많을 때는 나눠 조회한다.
+      // D1 바인딩 파라미터 상한 때문에 나눠서 조회한다.
       const chunks: string[][] = [];
       for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK));
       const logs = (
@@ -119,8 +116,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
     async createIfCapacityAvailable(input: ParticipantInput, qrToken: string, qrTokenHash: string) {
       const phoneLookupHash = await lookup(input.phone);
 
-      // issued_count < capacity 이고 활성 상태일 때만 +1 —
-      // D1는 쓰기를 직렬화하므로 이 조건부 UPDATE 하나로 대학별 정원의 원자성이 확보된다.
+      // 정원이 남은 활성 채널만 +1. D1 은 쓰기를 직렬화하므로 이 UPDATE 하나로 원자성이 보장된다.
       const reserve = await db
         .update(eventSchoolsTable)
         .set({ issuedCount: sql`${eventSchoolsTable.issuedCount} + 1` })
@@ -135,7 +131,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         .run();
 
       if (changed(reserve) === 0) {
-        // 학교가 없어서 실패한 건지 정원이 차서 실패한 건지는 실패 경로에서만 구분한다.
+        // 실패 원인(학교 없음 / 정원 초과)을 구분한다.
         const [row] = await db
           .select({ code: eventSchoolsTable.code })
           .from(eventSchoolsTable)
@@ -169,7 +165,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
           createdAt,
         });
         if (input.answers.length > 0) {
-          // 참가자 + 답변은 원자적으로 (D1 batch)
+          // 참가자와 답변을 batch 로 함께 저장한다.
           await db.batch([
             insertParticipant,
             db.insert(answersTable).values(
@@ -185,7 +181,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
           await insertParticipant;
         }
       } catch (err) {
-        // 실패 시 위에서 확보한 정원을 되돌린다 (중복번호든 일시 오류든)
+        // 실패하면 확보한 정원을 되돌린다.
         await db
           .update(eventSchoolsTable)
           .set({ issuedCount: sql`${eventSchoolsTable.issuedCount} - 1` })
@@ -342,7 +338,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         qrImageUrl: row.qrImageUrl,
         qrToken: row.qrToken,
         answers: answerRows.map((a) => a.answer),
-        // 이름은 입장 후 결과 화면("OOO님에게…")에서만 쓰므로 그때만 복호화해 내보낸다.
+        // 이름은 입장 후 결과 화면에서만 쓰므로 그때만 복호화한다.
         name: checkedIn ? await dec(row.name) : null,
       };
     },
@@ -383,7 +379,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         })
         .from(participantsTable)
         .where(where);
-      // 같은 시각 등록자가 있어도 페이지 경계가 흔들리지 않도록 id 로 한 번 더 정렬한다.
+      // 등록 시각이 같아도 페이지 경계가 고정되도록 id 로 한 번 더 정렬한다.
       const rows = await db
         .select()
         .from(participantsTable)
@@ -400,14 +396,8 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
     },
 
     /**
-     * 현장 검색 — 날짜와 무관하게 행사 전체에서 이름/전화번호 **부분 일치**로 찾는다.
-     *
-     * 이름·전화번호가 AES-GCM 암호문이라 SQL LIKE 가 불가능하므로, 행사 참가자를
-     * 모두 읽어 Worker 안에서 복호화하며 훑는다 (8,000명 기준 약 500ms CPU —
-     * Workers 유료 플랜의 30s 한도 안에서 충분하다).
-     *
-     * 불필요한 복호화를 줄이려고, 숫자만 입력하면 전화번호만 / 그 외에는 이름을 먼저 본다.
-     * 고객번호(4자리)는 id 에서 파생되므로 복호화 없이 SQL 로 먼저 걸러낸다.
+     * 이름·전화번호 부분 일치 검색. 암호문이라 SQL LIKE 를 쓸 수 없어 Worker 에서 복호화하며 훑는다.
+     * 고객번호는 id 에서 파생되므로 SQL 로 먼저 찾는다.
      */
     async searchParticipants(eventId: string, query: string): Promise<AdminParticipantSummary[]> {
       const raw = query.trim();
@@ -417,7 +407,6 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       const digits = raw.replace(/\D/g, "");
       const digitsOnly = digits.length > 0 && digits === raw.replace(/[\s-]/g, "");
 
-      // 고객번호는 UUID 앞 4자리라 인덱스 없이도 SQL 한 번에 끝난다.
       if (/^[A-Za-z0-9]{4}$/.test(raw)) {
         const byCustomerNo = await db
           .select()
@@ -441,7 +430,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       const matched: typeof rows = [];
       for (const row of rows) {
         if (matched.length >= SEARCH_LIMIT) break;
-        // 숫자만 입력했으면 이름은 복호화조차 하지 않는다 (스캔 비용 절반).
+        // 숫자만 입력했으면 이름은 복호화하지 않는다.
         if (digitsOnly) {
           if ((await dec(row.phone)).includes(digits)) matched.push(row);
           continue;
@@ -586,7 +575,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
         db.delete(participantsTable).where(eq(participantsTable.id, participantId)),
       ]);
 
-      // 삭제한 만큼 대학 정원을 돌려준다 — 빠뜨리면 그 자리가 영구히 소모된다.
+      // 삭제한 만큼 대학 정원을 돌려준다.
       if (row?.schoolCode) {
         await db
           .update(eventSchoolsTable)
@@ -698,7 +687,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
       }));
     },
 
-    /** 참여자 전체 내보내기용 — 설문 응답까지 붙인다. 기간 제한 없음. */
+    /** 참여자 전체 + 설문 응답 (내보내기용) */
     async listAllForExport(eventId: string, schoolCode?: string) {
       const rows = await db
         .select()
@@ -748,8 +737,7 @@ export function createD1ParticipantRepository(db: Db, piiKey: string): Participa
     },
 
     async getSchoolStats(eventId: string): Promise<AdminSchoolStat[]> {
-      // registered 는 실제 participants 행 수, remaining 은 예약 카운터(issued_count) 기준이다.
-      // 둘이 어긋나면 어딘가에서 보상(되돌리기)이 빠졌다는 신호라 관리자 화면에서 바로 드러난다.
+      // registered 는 실제 행 수, remaining 은 issued_count 기준이라 둘이 다르면 정합성 문제다.
       const rows = await db
         .select({
           code: eventSchoolsTable.code,
