@@ -9,9 +9,6 @@ export default defineConfig([
   globalIgnores([
     "dist/**",
     "node_modules/**",
-    // PM2/Node 배포 설정 파일 (CommonJS 필요)
-    "ecosystem.config.js",
-    // 외부 참고용 레퍼런스 코드 (우리 앱 코드가 아님, 그대로 보존)
     "ref/**",
   ]),
   js.configs.recommended,
