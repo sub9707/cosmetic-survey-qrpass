@@ -16,7 +16,7 @@ const submitSchema = z.object({
   answers: z.array(z.enum(CHOICE_LABELS)).length(PUBLIC_SURVEY_QUESTION_COUNT),
 });
 
-/** KST 기준 YYYY-MM-DD / HH:mm:ss — 같은 시각에서 뽑아 자정 경계에서도 서로 어긋나지 않게 한다. */
+/** KST 날짜/시각. 자정 경계에서 어긋나지 않도록 같은 시점에서 함께 뽑는다. */
 function kstDateTime(now = new Date()) {
   const timeZone = "Asia/Seoul";
   return {
@@ -25,10 +25,7 @@ function kstDateTime(now = new Date()) {
   };
 }
 
-/**
- * 공개 설문 익명 응답 저장. 로그인·중복 제한 없음.
- * 결과(추천 루틴)는 클라이언트 값을 받지 않고 답변으로 서버에서 다시 계산한다.
- */
+/** 공개 설문 익명 응답 저장. 결과는 클라이언트 값을 믿지 않고 서버에서 다시 계산한다. */
 publicSurveyRoutes.post("/", async (c) => {
   const parsed = submitSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {

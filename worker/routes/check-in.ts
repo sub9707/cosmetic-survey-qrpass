@@ -8,7 +8,6 @@ import { getStaffSession } from "../session";
 
 export const checkInRoutes = new Hono<{ Bindings: Env }>();
 
-// QR check-in: 인증 → token 검증 → atomic check-in → 결과. 무거운 작업은 하지 않는다.
 checkInRoutes.post("/", async (c) => {
   const session = await getStaffSession(c);
   if (!session) return c.json({ success: false, status: "UNAUTHORIZED" }, 401);

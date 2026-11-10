@@ -11,7 +11,7 @@ export async function createStaffSession(c: Ctx, session: StaffSession): Promise
   const token = await signStaffToken(c.env.JWT_SECRET, session);
   setCookie(c, STAFF_SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: true, // Workers는 항상 HTTPS
+    secure: true,
     sameSite: "Lax",
     path: "/",
     maxAge: STAFF_SESSION_TTL_SECONDS,

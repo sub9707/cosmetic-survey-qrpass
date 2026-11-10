@@ -40,7 +40,7 @@ staffRoutes.get("/events", async (c) => {
   return c.json(await staff.listAssignedEvents(session.staffId));
 });
 
-// 스태프 셸: 담당 행사 재확인 + 오늘 입장 수 + 대학 목록 + 역할(관리자면 클라이언트가 관리자 셸로 돌려보냄)
+// 스태프 셸 초기 데이터: 담당 행사, 오늘 입장 수, 대학 목록, 역할
 staffRoutes.get("/events/:eventId", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -49,12 +49,12 @@ staffRoutes.get("/events/:eventId", async (c) => {
     participants.countCheckedInToday(g.event.id),
     participants.getSchoolStats(g.event.id),
   ]);
-  // 배포 링크 코드는 관리자 전용 — 스태프에게는 필터에 쓸 슬러그/이름만 내려준다.
+  // 배포 링크 코드는 관리자 전용이라 슬러그/이름만 내려준다.
   const schools = schoolStats.map((s) => ({ ...s, linkCode: "" }));
   return c.json({ event: g.event, todayCount, schools, role: g.session.role });
 });
 
-/** 참여자/입장관리 — 등록일과 무관하게 대학별(또는 전체) 명단을 페이지 단위로. */
+/** 대학별(또는 전체) 참여자 명단. 등록일과 무관하게 페이지 단위로 조회한다. */
 staffRoutes.get("/events/:eventId/participants/paged", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -77,7 +77,7 @@ staffRoutes.get("/events/:eventId/participants/paged", async (c) => {
   });
 });
 
-/** 현장 검색 — 관리자 검색과 동일하게 행사 전체에서 이름/전화번호/고객번호로 찾는다. */
+/** 행사 전체에서 이름·전화번호·고객번호로 검색한다. */
 staffRoutes.get("/events/:eventId/search", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;

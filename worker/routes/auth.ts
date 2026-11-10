@@ -8,7 +8,7 @@ import { clearStaffSession, createStaffSession } from "../session";
 
 export const authRoutes = new Hono<{ Bindings: Env }>();
 
-// 비밀번호 대입 공격 방어. 사람이 로그인 폼을 쓰는 속도에는 영향이 없다.
+// 비밀번호 대입 공격 방어
 authRoutes.post("/staff-login", rateLimit("RL_LOGIN"), async (c) => {
   const parsed = staffLoginSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {

@@ -22,8 +22,7 @@ app.route("/api/staff", staffRoutes);
 app.route("/api/admin", adminRoutes);
 
 app.notFound((c) => {
-  // API가 아니면 SPA(정적 자산)로 넘긴다. not_found_handling=single-page-application 이라
-  // 자산이 아닌 경로는 ASSETS가 index.html을 돌려준다 (클라이언트 라우팅).
+  // API 외 경로는 정적 자산으로 넘긴다. 없는 경로는 index.html 로 떨어진다 (SPA).
   if (c.req.path.startsWith("/api/")) {
     return c.json({ success: false, status: "NOT_FOUND" }, 404);
   }

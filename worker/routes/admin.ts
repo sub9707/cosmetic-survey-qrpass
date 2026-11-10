@@ -35,7 +35,7 @@ function schoolQuery(c: Ctx): string | undefined {
   return raw;
 }
 
-/** ISO(UTC) -> 엑셀에서 읽기 쉬운 KST "YYYY-MM-DD HH:mm". */
+/** ISO(UTC) -> KST "YYYY-MM-DD HH:mm" */
 function kstDateTime(iso: string): string {
   return new Date(Date.parse(iso) + 9 * 60 * 60 * 1000).toISOString().slice(0, 16).replace("T", " ");
 }
@@ -52,7 +52,7 @@ function cell(value: string | number | null | undefined): string {
   return needsQuote ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** 한글이 깨지지 않도록 BOM + CRLF 로 내려준다 (엑셀). */
+/** 엑셀에서 한글이 깨지지 않도록 BOM + CRLF 로 내려준다. */
 function csvResponse(c: Ctx, filename: string, header: string, rows: string[]) {
   const bom = String.fromCharCode(0xfeff);
   const csv = `${bom}${header}\r\n${rows.join("\r\n")}\r\n`;
@@ -89,10 +89,7 @@ adminRoutes.get("/events", async (c) => {
   return c.json(await staff.listAssignedEvents(session.staffId));
 });
 
-/**
- * 행사 공개 기간 조회. 고객 퍼널(랜딩/설문/등록)이 열려 있는 구간을 정한다.
- * 값이 비어 있으면 "제한 없음" — 그 방향으로는 항상 열려 있다.
- */
+/** 행사 공개 기간. 값이 비어 있으면 그 방향으로는 제한이 없다. */
 adminRoutes.get("/events/:eventId/period", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -143,7 +140,7 @@ adminRoutes.get("/events/:eventId/participants", async (c) => {
 const PAGE_SIZE_DEFAULT = 20;
 const PAGE_SIZE_MAX = 100;
 
-/** 참여자 관리 — 등록일과 무관하게 대학별(또는 전체) 명단을 페이지 단위로. */
+/** 대학별(또는 전체) 참여자 명단. 등록일과 무관하게 페이지 단위로 조회한다. */
 adminRoutes.get("/events/:eventId/participants/paged", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -164,22 +161,12 @@ adminRoutes.get("/events/:eventId/participants/paged", async (c) => {
   });
 });
 
-/**
- * 대학별 발급 현황. linkCode(배포 URL용 불투명 코드)가 나가는 유일한 엔드포인트라
- * ADMIN 세션이 필수다 — requireAssignedEvent 가 역할까지 확인한다.
- */
-/**
- * 현장 검색. 날짜 필터와 무관하게 행사 전체에서 찾는다 —
- * 며칠 전에 등록한 참가자가 행사 당일 입구에 오기 때문이다.
- *
- * 이름·전화번호는 부분 일치로 찾는다 (암호문이라 SQL LIKE 가 아니라 Worker 에서
- * 복호화하며 훑는다). 고객번호 4자리로도 찾을 수 있다.
- */
+/** 행사 전체에서 이름·전화번호(부분 일치) 또는 고객번호로 검색한다. */
 adminRoutes.get("/events/:eventId/search", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
 
-  // 한 글자도 받는다 — 한국어 성("김")만으로 훑는 게 현장에서 자연스럽다.
+  // 성("김") 한 글자 검색을 허용한다.
   const q = (c.req.query("q") ?? "").trim();
   if (!q) return c.json({ query: q, participants: [] });
 
@@ -187,6 +174,7 @@ adminRoutes.get("/events/:eventId/search", async (c) => {
   return c.json({ query: q, participants: await participants.searchParticipants(g.event.id, q) });
 });
 
+/** 대학별 발급 현황. 배포 링크 코드가 포함되므로 관리자 전용이다. */
 adminRoutes.get("/events/:eventId/schools", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -194,12 +182,7 @@ adminRoutes.get("/events/:eventId/schools", async (c) => {
   return c.json({ schools: await participants.getSchoolStats(g.event.id) });
 });
 
-/**
- * 대학별 모집 마감일/정원 수정.
- *
- * 학교마다 행사일이 달라 마감일은 채널별로 둔다. 마감일이 지나면 정원이 남아 있어도
- * 참여가 막히고(기간 우선), 마감일 전이면 정원이 찼을 때만 막힌다.
- */
+/** 대학별 모집 마감일/정원 수정. */
 adminRoutes.patch("/events/:eventId/schools/:code", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -225,7 +208,7 @@ adminRoutes.get("/events/:eventId/stats", async (c) => {
 
   const school = schoolQuery(c);
   const { participants } = getRepositories(c.env.DB, c.env.PII_ENCRYPTION_KEY);
-  // 요약/문항 분포는 선택된 대학만, 대학별 현황은 항상 전체를 함께 내려준다.
+  // 요약/문항 분포는 선택된 대학 기준, 대학별 현황은 항상 행사 전체 기준이다.
   const [stats, answerCounts, schools] = await Promise.all([
     participants.getEventStats(g.event.id, school),
     participants.getAnswerCounts(g.event.id, school),
@@ -281,10 +264,10 @@ adminRoutes.get("/events/:eventId/daily.csv", async (c) => {
   );
 });
 
-/** 학교별 행사일 (KST). 현장 설문은 행사일 응답만 센다. */
+/** 학교별 행사일 (KST). 현장 설문은 행사일 응답만 집계한다. */
 const EVENT_DATES = ["2026-09-29", "2026-10-01", "2026-10-06", "2026-10-13"];
 
-/** 현장 설문(공개 설문) 일자별 응답 인원. */
+/** 현장 설문 일자별 응답 인원 */
 function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
   return getDb(c.env.DB)
     .select({ date: publicSurveyResponses.surveyDate, count: count() })
@@ -294,7 +277,7 @@ function publicSurveyDaily(c: Ctx): Promise<AdminPublicSurveyDailyStat[]> {
     .orderBy(desc(publicSurveyResponses.surveyDate));
 }
 
-/** 현장 설문 일자별 × 문항별 × 선택지 응답 수. 문항이 컬럼(q1~q5)이라 문항마다 따로 집계한다. */
+/** 현장 설문 일자 × 문항 × 선택지별 응답 수. 문항이 컬럼(q1~q5)이라 문항마다 따로 집계한다. */
 async function publicSurveyAnswerCounts(c: Ctx) {
   const db = getDb(c.env.DB);
   const columns = {
@@ -337,7 +320,7 @@ adminRoutes.get("/events/:eventId/public-survey-daily.csv", async (c) => {
   const questions = KO_CONTENT.questions.slice().sort((a, b) => a.order - b.order);
   const dates = ["전체", ...daily.map((d) => d.date).sort()];
 
-  // 한 파일에 두 표를 담는다: 일자별 응답 인원 → 빈 줄 → 일자별 × 문항별 응답 분포("전체" 먼저).
+  // 일자별 응답 인원 표와 일자 × 문항별 응답 분포 표를 빈 줄로 구분해 한 파일에 담는다.
   const rows = [...daily.map((d) => `${d.date},${d.count}`), "", ""];
   rows.push("날짜,문항번호,문항,A,B,C,D,응답수,A비율,B비율,C비율,D비율");
   for (const date of dates) {
@@ -365,7 +348,7 @@ adminRoutes.get("/events/:eventId/public-survey-daily.csv", async (c) => {
   );
 });
 
-// 대학별 요약 CSV. 배포 링크 코드는 넣지 않는다 (파일로 유출되기 쉬운 값이라).
+// 대학별 요약 CSV. 배포 링크 코드는 유출 위험이 있어 넣지 않는다.
 adminRoutes.get("/events/:eventId/schools.csv", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -384,17 +367,14 @@ adminRoutes.get("/events/:eventId/schools.csv", async (c) => {
   );
 });
 
-/** 이 행사의 설문 문항 메타 (정적 설정). 순서대로. */
+/** 설문 문항 메타 (정적 설정 순서) */
 function questionsOf(eventId: string) {
   return eventId === EVENT.id
     ? EVENT.questions.slice().sort((a, b) => a.order - b.order)
     : [];
 }
 
-/**
- * 일자별 × 문항별 응답 분포. 응답이 있는 날짜만 나온다(= 진행된 일자까지).
- * 선택지 텍스트가 길어 열이 넓어지므로, 문항/선택지 텍스트는 별도 열로 둔다.
- */
+/** 일자 × 문항별 응답 분포. 응답이 있는 날짜만 포함된다. */
 adminRoutes.get("/events/:eventId/daily-answers.csv", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -411,7 +391,7 @@ adminRoutes.get("/events/:eventId/daily-answers.csv", async (c) => {
     for (const q of questionsOf(g.event.id)) {
       const per = CHOICE_LABELS.map((l) => byKey.get(`${date}:${q.id}:${l}`) ?? 0);
       const total = per.reduce((sum, n) => sum + n, 0);
-      if (total === 0) continue; // 그 날 응답이 없는 문항은 줄을 만들지 않는다
+      if (total === 0) continue;
       rows.push(
         [
           cell(date),
@@ -433,7 +413,7 @@ adminRoutes.get("/events/:eventId/daily-answers.csv", async (c) => {
   );
 });
 
-/** 대학별 × 문항별 응답 분포. 개인 식별 정보는 포함하지 않는다. */
+/** 대학 × 문항별 응답 분포 */
 adminRoutes.get("/events/:eventId/school-answers.csv", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -475,7 +455,7 @@ adminRoutes.get("/events/:eventId/school-answers.csv", async (c) => {
   );
 });
 
-/** 설문 응답 분포 통계 엑셀 (정적 파일). */
+/** 설문 응답 분포 통계 엑셀 (정적 파일) */
 adminRoutes.get("/events/:eventId/survey-distribution.xlsx", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
@@ -487,12 +467,7 @@ adminRoutes.get("/events/:eventId/survey-distribution.xlsx", async (c) => {
   });
 });
 
-/**
- * 참여자 관리 데이터 전체 내보내기 (이름·연락처 포함).
- *
- * ⚠️ 개인정보가 평문으로 담긴 파일이 만들어진다. 내려받은 뒤 보관·공유에 주의할 것.
- * 날짜 제한은 두지 않는다 — 행사 전체 명단이 필요한 용도라서다.
- */
+/** 참여자 전체 내보내기. 이름·연락처가 평문으로 포함된다. */
 adminRoutes.get("/events/:eventId/participants.csv", async (c) => {
   const g = await requireAssignedEvent(c, c.req.param("eventId"));
   if (g instanceof Response) return g;
