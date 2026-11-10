@@ -3,10 +3,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** 눌렀다는 걸 알 수 있을 만큼만 아이콘을 돌린다 — 목록은 이전 값을 유지한 채 조용히 다시 받는다. */
+/** 새로고침 아이콘 회전 시간 */
 const SPIN_MS = 600;
 
-/** 탭 상단 제목 + 새로고침 버튼. 필터·검색어는 그대로 두고 같은 조건으로 다시 받아온다. */
+/** 탭 제목과 새로고침 버튼 */
 export function AdminPageHeader({
   title,
   onRefresh,

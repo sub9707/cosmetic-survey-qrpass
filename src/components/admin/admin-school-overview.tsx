@@ -13,7 +13,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { AdminSchoolStat } from "@/types/admin";
 
-/** 대학별 발급/입장 현황 표 — 필터와 무관하게 항상 행사 전체를 보여준다. */
+/** 대학별 발급/입장 현황 (필터와 무관하게 행사 전체) */
 export function AdminSchoolOverview({ schools }: { schools: AdminSchoolStat[] }) {
   if (schools.length === 0) return null;
 
@@ -33,7 +33,6 @@ export function AdminSchoolOverview({ schools }: { schools: AdminSchoolStat[] })
           <TableRow key={s.code}>
             <TableCell className="min-w-0">
               <span className="block truncate">{s.name}</span>
-              {/* 정원 소진율은 막대로 — 어느 학교가 먼저 차는지 한눈에 보이게 */}
               <span className="mt-1 block h-1.5 w-full overflow-hidden rounded bg-muted">
                 <span
                   className="block h-full rounded bg-primary"
@@ -59,12 +58,7 @@ export function AdminSchoolOverview({ schools }: { schools: AdminSchoolStat[] })
   );
 }
 
-/**
- * 커뮤니티에 배포할 링크 목록.
- *
- * 링크 코드는 학교를 유추할 수 없게 만든 값이라, 어느 링크를 어느 커뮤니티에 뿌려야 하는지는
- * 이 화면에서만 확인할 수 있다. 모집을 닫은(active=false) 대학은 링크를 노출하지 않는다.
- */
+/** 대학별 배포 링크 목록. 비활성 대학은 제외한다. */
 export function AdminSchoolLinks({
   eventSlug,
   schools,
@@ -87,7 +81,6 @@ export function AdminSchoolLinks({
               <p className="truncate text-sm font-medium">{s.name}</p>
               <p className="truncate text-xs text-muted-foreground">{url}</p>
             </div>
-            {/* 복사 대신 새 창으로 열어 실제 고객 화면을 바로 확인한다. */}
             <a
               href={url}
               target="_blank"

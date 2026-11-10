@@ -2,7 +2,7 @@ import { Download } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** 엑셀 다운로드 — 설문 응답 분포 통계 파일 하나. */
+/** 설문 응답 분포 엑셀 다운로드 */
 export function AdminExportLinks({ eventId }: { eventId: string }) {
   return (
     <section className="space-y-2">

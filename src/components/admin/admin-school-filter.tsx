@@ -3,10 +3,7 @@ import { cn } from "@/lib/utils";
 
 export const ALL_SCHOOLS = "all";
 
-/**
- * 대학 필터 칩. 값은 내부 슬러그(event_schools.code)이고 "all"이면 행사 전체다.
- * 배포 URL에 쓰이는 불투명 코드(linkCode)와는 다른 값이라는 점에 주의.
- */
+/** 대학 필터 칩. 값은 내부 슬러그(linkCode 아님)이며 "all" 은 행사 전체다. */
 export function AdminSchoolFilter({
   schools,
   value,
@@ -42,7 +39,7 @@ export function AdminSchoolFilter({
   );
 }
 
-/** 좁은 화면(참여자/입장관리 상단 필터 줄)에서 쓰는 셀렉트 형태. */
+/** 좁은 화면용 셀렉트 */
 export function AdminSchoolSelect({
   schools,
   value,

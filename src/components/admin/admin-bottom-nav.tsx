@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** 관리자 대시보드 하단 탭 네비게이션 (모바일 우선). */
+/** 관리자 하단 탭 */
 export function AdminBottomNav({ eventId }: { eventId: string }) {
   const items = [
     { to: ROUTES.adminEvent(eventId), label: "통계", icon: BarChart3, end: true },

@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** 스태프 셸 하단 탭 (참여자 / 입장관리 / 스캔). */
+/** 스태프 하단 탭 */
 export function StaffBottomNav({ eventId }: { eventId: string }) {
   const items = [
     { to: ROUTES.staffEvent(eventId), label: "참여자", icon: Users, end: true },

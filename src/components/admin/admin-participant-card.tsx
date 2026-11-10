@@ -20,7 +20,7 @@ export function AdminParticipantCard({
   onRemove,
 }: {
   participant: AdminParticipantSummary;
-  /** 유입 대학명. 컬럼 추가 이전 참여자는 null. */
+  /** 유입 대학명 */
   schoolName?: string | null;
   onEdit: () => void;
   onRemove: () => void;

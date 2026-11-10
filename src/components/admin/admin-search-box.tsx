@@ -3,12 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-/**
- * 현장 검색 입력. 행사 전체에서 찾으므로 날짜/대학 필터와 무관하게 동작한다.
- *
- * 이름/전화번호는 일부만 입력해도 찾는다. 동명이인이 여럿 나와도 스태프가
- * 눈으로 고르는 편이 빠르므로, 결과를 좁히기보다 넉넉히 보여준다.
- */
+/** 행사 전체 검색 입력. 날짜/대학 필터와 무관하다. */
 export function AdminSearchBox({
   id,
   value,

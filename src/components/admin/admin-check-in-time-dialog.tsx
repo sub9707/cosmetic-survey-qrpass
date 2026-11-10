@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AdminParticipantSummary } from "@/types/participant";
 
-/** ISO 문자열 → datetime-local 입력값(YYYY-MM-DDTHH:mm, 로컬 시각) */
+/** ISO -> datetime-local 입력값 (로컬 시각) */
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");

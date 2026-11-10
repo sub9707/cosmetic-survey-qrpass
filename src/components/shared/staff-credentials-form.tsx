@@ -8,18 +8,13 @@ import { Label } from "@/components/ui/label";
 
 interface Props {
   title: string;
-  /** 관리자로 로그인했을 때 이동할 기본 경로 (?next= 가 있으면 그쪽이 우선). */
+  /** 관리자 로그인 후 기본 경로 (?next= 가 우선) */
   afterLoginPath: string;
-  /** 아이디 기억하기 저장 키. 관리자/스태프 로그인이 서로 덮어쓰지 않도록 분리한다. */
+  /** 아이디 저장 키 (관리자/스태프 분리) */
   rememberKey: string;
 }
 
-/**
- * 아이디만 브라우저에 남긴다. 비밀번호는 절대 저장하지 않는다 —
- * localStorage 는 같은 기기를 쓰는 누구나 읽을 수 있고 XSS 로도 새어나간다.
- *
- * 시크릿 창이나 저장소가 차단된 환경에서는 읽기/쓰기가 예외를 던지므로 모두 감싼다.
- */
+/** 아이디만 저장한다 (비밀번호는 저장하지 않는다). 저장소 접근 예외는 무시한다. */
 function readRemembered(key: string): string {
   try {
     return window.localStorage.getItem(key) ?? "";
@@ -33,16 +28,13 @@ function writeRemembered(key: string, username: string | null): void {
     if (username) window.localStorage.setItem(key, username);
     else window.localStorage.removeItem(key);
   } catch {
-    // 저장이 안 되는 환경이면 조용히 넘어간다 — 로그인 자체를 막을 이유가 없다.
+    // 저장할 수 없는 환경이면 무시한다.
   }
 }
 
 /**
- * 로그인 결과의 역할에 따라 도착지를 정한다.
- *
- * 스태프를 관리자 화면으로 보내면 /api/admin/* 이 403 을 주고, 그 화면이 다시
- * 로그인으로 되돌려서 "로그인이 안 되는" 것처럼 보이는 무한 루프가 된다.
- * 그래서 스태프는 ?next= 가 관리자 경로를 가리켜도 스태프 화면으로 보낸다.
+ * 역할에 따른 로그인 후 이동 경로.
+ * 스태프는 ?next= 가 관리자 경로여도 스태프 화면으로 보낸다 (403 로그인 루프 방지).
  */
 function destinationFor(role: string | undefined, next: string | null, adminPath: string): string {
   if (role === "ADMIN") return next || adminPath;
@@ -50,19 +42,12 @@ function destinationFor(role: string | undefined, next: string | null, adminPath
 }
 
 /**
- * 스태프/관리자 로그인 — 아이디와 비밀번호를 직접 입력한다.
- *
- * 데모 단계의 "버튼 한 번으로 고정 계정 로그인"을 대체한 것이다. 그 방식은
- * 자격증명이 번들에 들어가 있어 누구나 관리자 화면에 들어올 수 있었다.
- *
- * 아이디가 틀렸는지 비밀번호가 틀렸는지 구분해서 알려주지 않는다 — 계정 존재
- * 여부를 흘리지 않기 위함이고, 서버(POST /api/auth/staff-login)도 같은 이유로
- * 둘 다 INVALID_CREDENTIALS 로만 응답한다.
+ * 스태프/관리자 로그인 폼.
+ * 계정 존재 여부가 드러나지 않도록 아이디/비밀번호 오류를 구분하지 않는다.
  */
 export function StaffCredentialsForm({ title, afterLoginPath, rememberKey }: Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // 저장된 아이디가 있으면 채워두고 체크박스도 켜둔 상태로 시작한다.
   const [username, setUsername] = useState(() => readRemembered(rememberKey));
   const [remember, setRemember] = useState(() => readRemembered(rememberKey) !== "");
   const [password, setPassword] = useState("");
@@ -87,7 +72,7 @@ export function StaffCredentialsForm({ title, afterLoginPath, rememberKey }: Pro
       };
 
       if (!response.ok || !data.success) {
-        // 로그인 시도는 IP 기준으로 제한된다 (RL_LOGIN) — 429 는 따로 안내한다.
+        // 로그인 시도 제한 (RL_LOGIN)
         setError(
           data.status === "RATE_LIMITED"
             ? "시도가 너무 잦아요. 1분 후 다시 시도해주세요."
@@ -97,7 +82,7 @@ export function StaffCredentialsForm({ title, afterLoginPath, rememberKey }: Pro
         return;
       }
 
-      // 로그인에 성공한 아이디만 기억한다 (오타난 아이디가 남지 않도록).
+      // 로그인에 성공한 아이디만 저장한다.
       writeRemembered(rememberKey, remember ? username.trim() : null);
 
       navigate(destinationFor(data.staff?.role, searchParams.get("next"), afterLoginPath), {

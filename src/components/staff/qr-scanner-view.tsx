@@ -5,11 +5,11 @@ import { useNavigate } from "react-router-dom";
 import { ROUTES, type CheckInStatus } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** 결과 토스트 노출 시간 */
+/** 결과 표시 시간 */
 const TOAST_MS = 2500;
-/** 스캔 직후 같은 프레임이 연속 처리되지 않도록 잠깐 멈추는 시간 */
+/** 스캔 직후 연속 처리 방지 시간 */
 const RESCAN_COOLDOWN_MS = 1200;
-/** 같은 토큰을 다시 무시하는 시간 (문 앞에서 QR을 계속 들고 있는 경우) */
+/** 같은 토큰 재스캔 무시 시간 */
 const SAME_TOKEN_MUTE_MS = 5000;
 
 interface CheckInResponse {
@@ -51,7 +51,7 @@ export function QrScannerView({
   eventId: string;
   eventName: string;
   initialTodayCount?: number;
-  /** [카메라 종료] 버튼을 눌렀을 때 돌아갈 경로 */
+  /** 카메라 종료 시 이동할 경로 */
   exitTo: string;
 }) {
   const navigate = useNavigate();
@@ -98,7 +98,6 @@ export function QrScannerView({
       window.clearTimeout(toastTimerRef.current);
       toastTimerRef.current = window.setTimeout(() => setToast(null), TOAST_MS);
 
-      // 결과를 잠깐 보여준 뒤 곧바로 다음 QR을 찍을 수 있는 상태로 되돌린다.
       window.setTimeout(() => {
         busyRef.current = false;
         scannerRef.current?.start().catch(() => setCameraDenied(true));
@@ -107,7 +106,7 @@ export function QrScannerView({
     [eventId, navigate],
   );
 
-  // 카메라 페이지 진입 시 모바일 전체화면을 최대한 강제한다 (브라우저 제약상 완전 강제는 불가).
+  // 가능한 경우 전체화면으로 전환한다.
   useEffect(() => {
     const el = document.documentElement;
     const enter = () => void el.requestFullscreen?.().catch(() => {});
@@ -160,7 +159,6 @@ export function QrScannerView({
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
-      {/* 상단: 결과 알림 메시지 + 오늘 입장 카운트 + 카메라 종료 */}
       <div className="relative flex items-center justify-between px-4 py-4">
         <div className="min-w-0">
           <p className="truncate text-xs text-white/60">{eventName}</p>
@@ -196,7 +194,6 @@ export function QrScannerView({
       <div className="relative mx-4 my-4 flex flex-1 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900">
         <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
 
-        {/* 고정 뷰파인더: 흔들리지 않는 정적 사각형 가이드 */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="aspect-square w-2/3 max-w-64 rounded-2xl border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
         </div>
