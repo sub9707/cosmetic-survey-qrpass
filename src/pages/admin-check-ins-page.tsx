@@ -11,7 +11,7 @@ import { CHECK_INS_PAGE_SIZE, useAdminParticipants } from "@/client/hooks/use-ad
 import { useAdminSearch } from "@/client/hooks/use-admin-search";
 import type { AdminParticipantSummary } from "@/types/participant";
 
-/** 등록일이 여러 날에 걸쳐 있으므로 입장 시각에 날짜도 붙인다 (예: 9/29 14:05). */
+/** 입장 시각 (예: 9/29 14:05) */
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
   const time = d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -21,8 +21,7 @@ function formatDateTime(iso: string): string {
 export default function AdminCheckInsPage() {
   const { event, schools, apiBase } = useAdminEvent();
   const search = useAdminSearch(event.id, apiBase);
-  // 입장 처리 결과를 검색 결과에도 즉시 반영한다 — 현장에서는 주로 검색해서 처리하므로,
-  // 목록만 다시 받으면 검색 화면은 새로고침 전까지 "미입장"으로 남는다.
+  // 입장 처리 결과를 검색 결과에도 즉시 반영한다.
   const {
     school,
     setSchool,
@@ -40,8 +39,7 @@ export default function AdminCheckInsPage() {
   });
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
 
-  // 명단은 등록일과 무관하게 대학으로만 거른다 — 현장 입구에는 며칠 전 신청자도 온다.
-  // 검색 중에는 대학 필터도 무시하고 행사 전체에서 찾는다.
+  // 검색 중에는 대학 필터를 무시하고 행사 전체에서 찾는다.
   const searching = search.isSearching;
   const participants = searching
     ? search.state.status === "ready"

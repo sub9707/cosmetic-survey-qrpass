@@ -16,14 +16,11 @@ type PassState =
       qrImageUrl: string | null;
       customerNo: string | null;
       recommendation: ChoiceLabel | null;
-      /** 입장 처리된 뒤에만 서버가 내려준다 */
+      /** 입장 처리 후에만 내려온다. */
       name: string | null;
     };
 
-/**
- * 입장용 QR 확인 페이지. 설문 제출 후(개발/모의 단계) 이 URL로 바로 이동하며,
- * 새로고침·재방문으로도 QR과 현재 입장 상태를 다시 볼 수 있다.
- */
+/** 알림톡 링크로 여는 입장 패스 페이지. 입장 처리 후에는 추천 결과 화면을 보여준다. */
 export default function EventPassPage() {
   const { eventSlug = "", participantId = "" } = useParams();
   const eventState = useEvent(eventSlug);
@@ -65,7 +62,6 @@ export default function EventPassPage() {
     };
   }, [participantId]);
 
-  // 스캔 직후(알림 확인) — QR 화면을 결과 화면으로 바꾼다.
   const handleCheckedIn = useCallback(
     ({ name, recommendation }: { name: string | null; recommendation: ChoiceLabel | null }) => {
       setPass((prev) =>
@@ -80,15 +76,14 @@ export default function EventPassPage() {
     return <Navigate to="/not-found" replace />;
   }
 
-  // 입장 처리된 참가자에게는 더 보여줄 QR 이 없다 — 스캔 직후든 나중에 다시 열든 결과 화면만 보여준다.
-  // (추천을 못 낸 예외 상황만 기존 "입장 처리된 QR" 화면으로 남는다.)
+  // 입장 처리 후에는 결과 화면을 보여준다. 추천이 없으면 QR 화면을 유지한다.
   if (pass.checkedIn && pass.recommendation) {
     return <PassResultScreen name={pass.name} recommendation={pass.recommendation} />;
   }
 
   return (
     <PageContainer>
-      {/* 알림톡 인앱 브라우저는 설문 때 고른 언어를 모를 수 있어(저장소가 다름) 여기서도 바꿀 수 있게 둔다. */}
+      {/* 알림톡 인앱 브라우저는 저장된 언어를 모를 수 있어 여기서도 선택할 수 있게 한다. */}
       <LangToggle className="mx-auto mb-5 short:mb-3" />
       <CompleteSuccessView
         eventName={eventState.event.name}

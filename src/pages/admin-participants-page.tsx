@@ -30,7 +30,7 @@ export default function AdminParticipantsPage() {
   const [editing, setEditing] = useState<AdminParticipantSummary | null>(null);
   const search = useAdminSearch(event.id, apiBase);
 
-  // 검색 중에는 대학 필터/페이지를 무시하고 검색 결과만 보여준다.
+  // 검색 중에는 필터/페이지를 무시한다.
   const searching = search.isSearching;
   const list = searching
     ? search.state.status === "ready"

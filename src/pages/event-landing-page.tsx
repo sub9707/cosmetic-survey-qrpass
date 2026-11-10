@@ -15,13 +15,11 @@ export default function EventLandingPage() {
   const text = useCustomerText();
 
   if (state.status === "loading") return null;
-  // 잘못된/만료된 링크 코드는 안내 페이지로 (행사 자체가 없을 때도 마찬가지).
+  // 잘못된 링크 코드나 없는 행사는 안내 페이지로 보낸다.
   if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
   const { event, school } = state;
 
-  // 참여 불가 사유는 서버가 하나로 판정해 내려준다 (기간 > 정원 우선순위).
-  // 기간 종료/정원 마감 모두 같은 안내 화면이 문구만 바꿔 책임진다.
   if (school.availability !== "OPEN") {
     return (
       <PageContainer footnote={school.name}>
@@ -35,15 +33,11 @@ export default function EventLandingPage() {
     );
   }
 
-  // 한국어는 행사 정의 문구를 그대로, 다른 언어는 번역 문구를 쓴다.
   const landingCta = (lang === "ko" && event.copy?.landingCta) || text.landingCta;
 
   return (
     <PageContainer footnote={school.name} bleed>
-      {/* 로고 → 띠 배너 → 모델 컷. 세로로 남는 공간은 로고 블록이 흡수해서, 배너는
-          항상 로고와 모델 사이에 놓인다. 좌우 여백(px-5)은 모든 화면 폭에서 유지된다. */}
       <div className="flex min-h-0 flex-1 flex-col">
-        {/* 첫 화면에서 언어를 고른다 — 이후 설문·제출·패스 화면이 모두 이 언어로 보인다. */}
         <div className="flex justify-center px-5 pt-4 md:pt-6 short:pt-3">
           <LangToggle />
         </div>
@@ -59,8 +53,6 @@ export default function EventLandingPage() {
         </div>
 
         {event.hero && (
-          // 자를 곳 없이 전신이 보여야 한다 — 세로가 모자란 기기에서는 상한에 걸려
-          // 비율 그대로 작아지기만 한다(object-contain).
           <img
             src={event.hero.src}
             alt=""

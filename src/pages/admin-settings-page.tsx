@@ -42,14 +42,8 @@ const AVAILABILITY_COPY = {
 } as const;
 
 /**
- * 행사 설정: 전체 공개 기간 + 대학별 모집 마감일/정원.
- *
- * 입력은 모두 한국 시간(KST) 기준이고 저장은 ISO(UTC)다 — 변환은 lib/utils/event-period
- * 에서만 하며, 브라우저 타임존과 무관하게 동작한다(오프셋 +09:00 을 명시해 파싱).
- *
- * 대학별 마감은 분 단위 시각으로 받는다 — 현장 운영상 "행사 당일 18시 마감"처럼
- * 날짜 중간에 닫아야 하는 경우가 있다. 경계는 "그 시각이 되면 닫힘"(미만)이다.
- * 비워두면 기한 제한이 없다.
+ * 행사 설정: 공개 기간, 대학별 모집 마감/정원.
+ * 입력은 KST, 저장은 ISO(UTC)이며 변환은 lib/utils/event-period 에서 한다.
  */
 export default function AdminSettingsPage() {
   const { event, schools: initialSchools } = useAdminEvent();
@@ -202,7 +196,7 @@ export default function AdminSettingsPage() {
   );
 }
 
-/** 대학 한 곳의 마감일/정원 편집 행. 저장하면 서버가 돌려준 최신 목록으로 갈아끼운다. */
+/** 대학별 마감일/정원 편집 행 */
 function SchoolRow({
   eventId,
   school,

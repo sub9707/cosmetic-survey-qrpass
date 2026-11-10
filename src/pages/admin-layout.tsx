@@ -10,15 +10,12 @@ import type { EventSummary } from "@/types/event";
 type State =
   | { status: "loading" }
   | { status: "unauthorized" }
-  /** 로그인은 됐지만 관리자가 아님 (403) */
+  /** 403: 관리자가 아님 */
   | { status: "forbidden" }
   | { status: "not-found" }
   | { status: "ready"; event: EventSummary; schools: AdminSchoolStat[] };
 
-/**
- * 관리자 대시보드 공용 셸: 세션/담당행사 검증을 한 번만 하고,
- * 하위 라우트(통계/일자별/참여자/입장)에 행사 정보를 내려준다. 모바일 우선 레이아웃.
- */
+/** 관리자 셸. 세션과 담당 행사를 확인하고 하위 라우트에 행사 정보를 내려준다. */
 export default function AdminLayout() {
   const { eventId = "" } = useParams();
   const location = useLocation();
@@ -47,7 +44,7 @@ export default function AdminLayout() {
           setState({ status: "not-found" });
           return;
         }
-        // 대학 목록은 모든 탭이 공유하므로 셸에서 한 번만 받아둔다.
+        // 대학 목록은 모든 탭이 공유한다.
         const schoolsRes = await fetch(
           `/api/admin/events/${encodeURIComponent(event.id)}/schools`,
         );

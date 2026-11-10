@@ -57,7 +57,6 @@ function QuestionStatBlock({ q }: { q: AdminQuestionStat }) {
 
 export default function AdminStatsPage() {
   const { event, schools } = useAdminEvent();
-  // 선택한 대학은 아래 요약/알림톡/문항 분포에 모두 걸린다.
   const [school, setSchool] = useState<string>(ALL_SCHOOLS);
   const [refreshKey, setRefreshKey] = useState(0);
   const state = useAdminStats(event.id, school, refreshKey);
@@ -81,7 +80,7 @@ export default function AdminStatsPage() {
   }
 
   const { stats, questions } = state;
-  // 대학 현황은 응답값이 항상 전체 기준이라, 셸이 들고 있는 목록보다 이쪽이 최신이다.
+  // 대학 현황은 셸의 목록보다 최신인 응답 값을 쓴다.
   const schoolStats = state.schools.length > 0 ? state.schools : schools;
   const selectedName =
     school === ALL_SCHOOLS ? "전체" : (schoolStats.find((s) => s.code === school)?.name ?? "전체");

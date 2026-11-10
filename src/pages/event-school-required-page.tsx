@@ -3,13 +3,7 @@ import { EventLogo } from "@/components/customer/event-logo";
 import { PageContainer } from "@/components/customer/page-container";
 import { useEvent } from "@/client/hooks/use-event";
 
-/**
- * 배포 링크 코드 없이 /event/:slug 로 들어온 사람에게 보여주는 안내(차단) 화면.
- *
- * 대학 커뮤니티별 정원이 링크로 나뉘어 있으므로, 코드 없는 진입은 참여를 막는다.
- * 여기에 대학 목록이나 링크를 노출하면 정원이 빠듯한 학교를 피해 우회할 수 있게 되므로
- * 어떤 대학이 있는지조차 알려주지 않는다.
- */
+/** 배포 링크 코드 없이 들어온 경우의 안내 화면. 우회를 막기 위해 대학 목록은 노출하지 않는다. */
 export default function EventSchoolRequiredPage() {
   const { eventSlug = "" } = useParams();
   const state = useEvent(eventSlug);

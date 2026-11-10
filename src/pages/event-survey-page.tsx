@@ -12,7 +12,7 @@ export default function EventSurveyPage() {
   if (state.status === "not-found") return <Navigate to={ROUTES.event(eventSlug)} replace />;
 
   const { event, school } = state;
-  // 기간 종료든 정원 마감이든 랜딩으로 돌려보낸다 — 안내 문구는 랜딩 한 곳이 책임진다.
+  // 참여할 수 없으면 안내를 담당하는 랜딩으로 보낸다.
   if (school.availability !== "OPEN") {
     return <Navigate to={ROUTES.eventSchool(event.slug, linkCode)} replace />;
   }

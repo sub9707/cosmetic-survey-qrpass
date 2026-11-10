@@ -2,10 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/*
- * Pretendard Variable (SIL OFL 1.1) — 셀프호스팅.
- * 가변 폰트 한 파일로 45~920 전 굵기를 커버하므로 굵기별 추가 요청이 없다.
- */
+/* Pretendard Variable (SIL OFL 1.1) */
 @font-face {
   font-family: "Pretendard Variable";
   font-weight: 45 920;
@@ -15,13 +12,12 @@
 }
 
 @custom-variant dark (&:is(.dark *));
-/* 세로가 짧은 폰(SE 등)에서 여백·요소를 조여 한 화면에 들어오게 하는 변형 */
+/* 세로가 짧은 화면용 변형 */
 @custom-variant short (@media (height <= 700px));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* 한글 폴백은 OS 기본 고딕 순서로 — 폰트 로드 전/실패 시에도 자형이 크게 튀지 않는다. */
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Roboto, "Segoe UI", sans-serif;
@@ -64,7 +60,7 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* 고객용 행사 테마 — 행사마다 --event-* 값만 바꿔서 재사용 (컴포넌트는 그대로) */
+  /* 고객 화면 행사 테마 */
   --color-event-primary: var(--event-primary);
   --color-event-primary-foreground: var(--event-primary-foreground);
   --color-event-primary-soft: var(--event-primary-soft);
@@ -104,12 +100,11 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* 기본(데모) 행사 테마: My First Collagen 핑크 */
+  /* 기본 행사 테마 */
   --event-primary: oklch(0.635 0.211 8);
   --event-primary-foreground: oklch(0.99 0 0);
   --event-primary-soft: oklch(0.96 0.03 8);
-  /* 폰 폭 컬럼 바깥(태블릿·데스크톱)을 채우는 배경 — 컬럼이 "잘린" 게 아니라
-     의도된 카드로 읽히게 한다. */
+  /* 넓은 화면에서 컬럼 바깥 배경 */
   --event-backdrop: oklch(0.965 0.012 8);
 }
 
@@ -156,16 +151,12 @@
   }
   html {
     @apply font-sans;
-    /* Pretendard 한글은 기본 자간이 다소 넓게 느껴져 살짝 조인다. 개별 요소에서
-       tracking-* 로 덮어쓸 수 있도록 base 레이어에만 둔다. */
     letter-spacing: -0.01em;
     word-break: keep-all;
   }
   /*
-   * 고객 화면 중국어·일본어 (lib/i18n/customer.ts 가 <html lang> 을 바꾼다).
-   * Pretendard 에는 한자·가나가 없어 폴백으로 넘어가는데, 한국어 글꼴이 먼저 잡히면 한자가
-   * 한국식 자형으로 나오므로 언어에 맞는 글꼴을 Pretendard 바로 뒤에 둔다.
-   * 띄어쓰기가 없는 언어라 keep-all 이면 줄이 안 끊겨 넘치므로 글자 단위 줄바꿈으로 되돌린다.
+   * 중국어·일본어: 한자가 한국식 자형으로 나오지 않도록 언어별 글꼴을 Pretendard 뒤에 두고,
+   * 띄어쓰기가 없으므로 글자 단위 줄바꿈을 쓴다.
    */
   html:lang(zh) {
     font-family:
@@ -185,12 +176,7 @@
 
 @layer utilities {
   /*
-   * 고객 화면 공통 레이아웃: 모바일 우선. 태블릿 이상에서는 컬럼을 조금 넓히고,
-   * 바깥은 backdrop 으로 채워 폰 폭 카드처럼 보이게 한다.
-   *
-   * container-type: 안쪽 글자·요소 크기를 뷰포트(vw)가 아니라 이 컬럼 폭(cqw)에
-   * 맞춰 키우기 위한 것. vw 기준이면 태블릿에서 clamp 상한에 걸려 컬럼만 넓어지고
-   * 내용은 그대로 작아 보인다.
+   * 고객 화면 컬럼. 내부 크기를 컬럼 폭(cqw) 기준으로 맞추기 위해 container-type 을 쓴다.
    */
   .event-container {
     @apply mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background md:max-w-xl;
@@ -198,7 +184,7 @@
     container-name: event;
   }
 
-  /* 컬럼 바깥 여백은 고객 화면에서만 칠한다 (관리자·스태프 화면은 그대로 흰 배경) */
+  /* 컬럼 바깥 배경 (고객 화면 전용) */
   body:has(.event-container) {
     background-color: var(--event-backdrop);
   }
@@ -211,7 +197,7 @@
     }
   }
 
-  /* 폼 라벨을 고정 폭 안에 양쪽으로 펼친다 ("이   름" / "연락처" 세로 정렬용) */
+  /* 폼 라벨 양쪽 정렬 */
   .label-spread {
     text-align: justify;
     text-align-last: justify;

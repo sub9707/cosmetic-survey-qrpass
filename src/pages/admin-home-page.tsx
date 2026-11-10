@@ -5,9 +5,9 @@ import type { EventSummary } from "@/types/event";
 
 type State =
   | { status: "loading" }
-  /** 로그인 자체가 안 된 상태 (401) */
+  /** 401 */
   | { status: "unauthorized" }
-  /** 로그인은 됐지만 관리자가 아님 (403) — 스태프 화면으로 보낸다 */
+  /** 403: 관리자가 아님. 스태프 화면으로 보낸다. */
   | { status: "forbidden" }
   | { status: "ready"; events: EventSummary[] };
 
@@ -19,8 +19,7 @@ export default function AdminHomePage() {
     fetch("/api/admin/events")
       .then(async (res) => {
         if (cancelled) return;
-        // 401(미로그인)과 403(권한 부족)을 구분해야 한다. 403 까지 로그인으로
-        // 돌려보내면 스태프 계정이 로그인 -> 403 -> 로그인 루프에 빠진다.
+        // 403 을 로그인으로 보내면 스태프 계정이 로그인 루프에 빠진다.
         if (res.status === 403) {
           setState({ status: "forbidden" });
           return;

@@ -97,7 +97,7 @@ export default function AdminDailyPage() {
   );
 }
 
-/** 현장 공개 설문 일자별 응답 인원. 행사·대학과 무관하게 전체 응답 기준이다. */
+/** 공개 설문 일자별 응답 인원 (전체 응답 기준) */
 function PublicSurveyDailySection({ eventId, refreshKey }: { eventId: string; refreshKey: number }) {
   const state = useAdminPublicSurveyDaily(eventId, refreshKey);
 
