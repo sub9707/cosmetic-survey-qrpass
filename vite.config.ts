@@ -8,8 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      // qrcode 의 Node 엔트리는 pngjs/stream/util.inherits 를 끌어와 Workers에서 로드 실패한다.
-      // SVG 렌더러만 쓰므로 브라우저 빌드(순수 JS)로 고정.
+      // qrcode 의 Node 엔트리는 Workers 에서 로드되지 않으므로 브라우저 빌드를 쓴다.
       qrcode: "qrcode/lib/browser.js",
     },
   },
