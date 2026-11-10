@@ -7,10 +7,7 @@ interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-/**
- * 공개 설문 화면용 확인창. 810px 폭 캔버스 안에서 함께 축소되므로(폰에서는 약 0.5배)
- * 크기를 캔버스 기준으로 크게 잡는다. 화면 루트(relative) 전체를 덮도록 absolute 로 둔다.
- */
+/** 공개 설문 확인창. 캔버스와 함께 축소되므로 크기를 810px 기준으로 잡는다. */
 export function ConfirmModal({
   message,
   description,

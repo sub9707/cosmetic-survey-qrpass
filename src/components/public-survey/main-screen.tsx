@@ -6,10 +6,8 @@ import { EVENT_HERO, EVENT_LOGO, EVENT_NAME } from "@/lib/public-survey/constant
 import { useSurveyContent } from "@/lib/public-survey/content";
 
 /**
- * 공개 설문 초기 화면: 로고 → 띠 배너 → 모델 컷.
- * 배너만 정확히 누르는 사람보다 화면 아무 곳(특히 모델 컷)을 누르는 사람이 많으므로,
- * 화면 전체를 하나의 시작 버튼으로 만든다. 언어 토글은 이 버튼 바깥(형제)에 둬서
- * 눌러도 설문이 시작되지 않게 한다.
+ * 공개 설문 시작 화면. 화면 전체가 시작 버튼이며,
+ * 언어 토글은 눌러도 시작되지 않도록 버튼 밖에 둔다.
  */
 export function MainScreen({ onStart }: { onStart: () => void }) {
   const t = useSurveyContent();
@@ -22,7 +20,7 @@ export function MainScreen({ onStart }: { onStart: () => void }) {
         aria-label={t.landingCta}
         className="group flex min-h-0 flex-1 flex-col"
       >
-        {/* 배너 위아래를 같은 높이(basis-0 flex-1)로 나눠 배너가 항상 화면 세로 정중앙에 오게 한다. */}
+        {/* 배너를 세로 중앙에 두도록 위아래 영역을 같은 비율로 나눈다. */}
         <div className="flex min-h-0 w-full flex-1 basis-0 items-center justify-center px-16 py-10">
           <EventLogo name={EVENT_NAME} logo={EVENT_LOGO} size="lg" />
         </div>
@@ -36,7 +34,6 @@ export function MainScreen({ onStart }: { onStart: () => void }) {
             {t.touchHint}
           </p>
 
-          {/* 남는 높이에 맞춰 비율 그대로 줄어든다 — 잘리지 않고 하단 띠에 붙는다. */}
           <img
             src={EVENT_HERO.src}
             alt=""

@@ -25,17 +25,16 @@ export function SurveyFlow({ questions, onComplete, onExit }: SurveyFlowProps) {
   const t = useSurveyContent();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, ChoiceLabel>>({});
-  // 자동 넘김 대기(300ms) 중 연타가 들어오면 문항이 두 칸씩 넘어가므로, 넘어갈 때까지 입력을 막는다.
+  // 자동 넘김 대기 중 연타로 두 문항이 넘어가지 않도록 입력을 막는다.
   const advancingRef = useRef(false);
-  // 자동 넘김 타이머 — 대기 중에 "처음으로"로 화면을 떠나면 반드시 취소해야 한다.
-  // 안 그러면 마지막 문항 선택 직후 처음으로를 눌렀을 때 메인에서 로딩으로 넘어가고 결과까지 저장된다.
+  // 대기 중 화면을 떠나면 반드시 취소해야 한다 (마지막 문항 뒤 결과가 저장되는 문제).
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
   }, []);
 
-  // 긴 문항을 스크롤해 내려간 채로 다음 문항이 뜨면 머리 부분이 안 보이므로 맨 위로 되돌린다.
+  // 문항이 바뀌면 스크롤을 맨 위로 되돌린다.
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
@@ -69,19 +68,17 @@ export function SurveyFlow({ questions, onComplete, onExit }: SurveyFlowProps) {
 
   return (
     <EventPageFrame>
-      {/* 모바일 전용 페이지라 글자를 줄이는 대신, 번역 문구 등으로 화면을 넘치면 이 영역만 스크롤된다.
-          (min-h-full + justify-center: 넘치지 않을 땐 키오스크처럼 세로 가운데 정렬) */}
+      {/* 내용이 넘치면 이 영역만 스크롤되고, 넘치지 않으면 세로 가운데 정렬된다. */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="flex min-h-full flex-col justify-center px-12 pt-4 pb-4">
-          {/* 로고 + 진행률: 문항이 바뀌어도 그대로인 머리 부분. */}
           <div className="flex flex-col items-center gap-7">
             <EventLogo name={EVENT_NAME} logo={EVENT_LOGO} size="sm" />
             <SurveyProgressBar total={questions.length} current={step} />
           </div>
 
-          {/* 문항이 바뀔 때마다 key 로 다시 마운트해 등장 애니메이션을 준다. */}
+          {/* 문항마다 key 로 다시 마운트해 등장 애니메이션을 준다. */}
           <div key={question.id} className="question-enter mt-8 flex flex-col gap-9">
-            {/* 문항 텍스트 자리를 3줄 높이로 예약해서, 아래 선택지 위치가 흔들리지 않게 한다. */}
+            {/* 선택지 위치가 흔들리지 않도록 문항 3줄 높이를 예약한다. */}
             <div className="flex min-h-[180px] items-center justify-center">
               <SurveyQuestionText question={question} />
             </div>
@@ -91,8 +88,7 @@ export function SurveyFlow({ questions, onComplete, onExit }: SurveyFlowProps) {
         </div>
       </div>
 
-      {/* 이동 버튼은 모두 하단에 모은다.
-          이전 버튼은 첫 문항에서도 자리를 차지해(invisible) 레이아웃이 흔들리지 않는다. */}
+      {/* 이전 버튼은 첫 문항에서도 자리를 차지해 레이아웃을 유지한다. */}
       <nav className="flex h-28 shrink-0 items-center justify-between px-8">
         <button
           type="button"

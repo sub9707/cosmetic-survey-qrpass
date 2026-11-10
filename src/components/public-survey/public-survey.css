@@ -1,9 +1,8 @@
 /*
- * 공개 설문(/public-survey) 전용 스타일 — 키오스크(biodance-kiosk-revised) globals.css 에서 옮겨 왔다.
- * 이 파일은 앱 전체 CSS 에 함께 번들되므로, 요소 셀렉터 규칙은 반드시 .public-survey 아래로 한정한다.
+ * 공개 설문 전용 스타일. 앱 전체 CSS 에 함께 번들되므로 요소 셀렉터는 .public-survey 아래로 한정한다.
  */
 
-/* S-Core Dream: 로딩·결과 화면용. 굵기별 개별 파일 중 실제 사용하는 300~900만 등록한다. */
+/* S-Core Dream (로딩·결과 화면, 300~900) */
 @font-face {
   font-family: "S-Core Dream";
   src: url("/fonts/SCDream3.otf") format("opentype");
@@ -54,13 +53,13 @@
   font-display: swap;
 }
 
-/* 캔버스 루트. 키오스크와 같이 로딩·결과 화면은 S-Core Dream, 메인·설문은 .event-screen 에서 Pretendard. */
+/* 로딩·결과 화면은 S-Core Dream, 메인·설문(.event-screen)은 Pretendard */
 .public-survey {
   font-family: "S-Core Dream", ui-sans-serif, system-ui, sans-serif;
   letter-spacing: normal;
-  /* 한 화면 고정 레이아웃이라 스크롤/당겨서 새로고침이 생기면 안 된다 */
+  /* 고정 레이아웃: 스크롤/당겨서 새로고침 방지 */
   overscroll-behavior: none;
-  /* 글자를 길게 누르면 선택 영역·돋보기가 뜨므로 막는다 */
+  /* 길게 눌러 텍스트 선택 방지 */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -68,9 +67,8 @@
 }
 
 /*
- * 중국어·일본어 (공개 설문 /zh·/ja 와 입장 후 패스 결과 화면 — 각 페이지가 <html lang> 을 바꾼다).
- * S-Core Dream 은 가나·한자 일부만 들어 있어 글자마다 글꼴이 섞여 보이므로 시스템 글꼴을 먼저 쓰고,
- * 띄어쓰기가 없는 언어라 keep-all 이면 줄이 안 끊기므로 글자 단위 줄바꿈으로 되돌린다 (키오스크와 같다).
+ * 중국어·일본어: S-Core Dream 은 한자·가나가 일부만 있어 시스템 글꼴을 먼저 쓰고,
+ * 띄어쓰기가 없으므로 글자 단위 줄바꿈을 쓴다.
  */
 html:lang(zh) .public-survey {
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
@@ -80,7 +78,7 @@ html:lang(ja) .public-survey {
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP",
     sans-serif;
 }
-/* 메인·설문 화면(.event-screen)은 Pretendard 를 먼저 쓰되, 한자·가나는 언어에 맞는 글꼴로 받는다. */
+/* 메인·설문 화면: Pretendard + 언어별 한자·가나 글꼴 */
 html:lang(zh) .public-survey .event-screen {
   font-family:
     "Pretendard Variable", Pretendard, "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
@@ -104,7 +102,7 @@ body:has(.public-survey) {
 }
 
 .public-survey button {
-  /* 더블탭 확대 판정 대기 없이 바로 반응하게 한다 */
+  /* 더블탭 확대 대기 제거 */
   touch-action: manipulation;
 }
 
@@ -142,10 +140,7 @@ body:has(.public-survey) {
   animation: loading-text-in 300ms ease-out 150ms both;
 }
 
-/*
- * 궤도 링: 한 바퀴 분량(circumference)만큼 차오르고 나면 그대로 멈춘다 — 다 채운 뒤
- * 다시 비웠다가 그리는 리셋 없음. dashoffset을 circumference→0으로 한 번만 움직인다.
- */
+/* 궤도 링: dashoffset 을 circumference 에서 0 으로 한 번만 움직인다. */
 @keyframes orbit-progress {
   0% {
     stroke-dashoffset: var(--circumference);
@@ -175,8 +170,7 @@ body:has(.public-survey) {
     drop-shadow(0 0 10px var(--event-primary));
 }
 
-/* 채워지는 끝단의 밝은 헤드. .orbit-fill과 완전히 같은 dashoffset 애니메이션을 타므로
-   짧은 실선이 항상 채워진 구간의 맨 끝(=진행 중인 지점)에 정확히 붙어서 이동한다. */
+/* 링 끝을 따라가는 헤드. .orbit-fill 과 같은 애니메이션을 쓴다. */
 .orbit-head {
   stroke: white;
   stroke-width: 2.6;
@@ -203,11 +197,7 @@ body:has(.public-survey) {
   pointer-events: none;
 }
 
-/*
- * 결과 화면 가장자리에 떠다니는 장식용 방울들. 단순 왕복(alternate)이 아니라 서로 다른
- * 중간 지점을 거쳐 원래 자리로 돌아오는 순환 경로라, 갔다가 그대로 되돌아오는 느낌 없이
- * 부유하는 듯한 인상을 준다.
- */
+/* 결과 화면 장식 방울: 여러 중간 지점을 거쳐 돌아오는 순환 경로 */
 @keyframes bubble-drift {
   0% {
     transform: rotate(var(--rotate, 0deg)) translate(0, 0);
@@ -231,7 +221,7 @@ body:has(.public-survey) {
   animation-iteration-count: infinite;
 }
 
-/* 결과 화면 진입 시 화면 전체가 흰색이었다가 서서히 사라지며 결과가 드러난다 */
+/* 결과 화면 진입 시 흰 화면 페이드아웃 */
 @keyframes result-whiteout {
   0%,
   12% {
@@ -246,12 +236,9 @@ body:has(.public-survey) {
   animation: result-whiteout 700ms ease-out both;
 }
 
-/*
- * 결과 화면 장식 — 튀지 않게 느리고 옅게. 반짝임은 한 번 지나간 뒤 한동안 쉬어서
- * 계속 번쩍이는 느낌이 들지 않게 한다.
- */
+/* 결과 화면 장식 애니메이션 */
 
-/* 상단 MFC 로고: 둥실 떠 있는 움직임 */
+/* 상단 로고 부유 */
 @keyframes result-logo-float {
   0%,
   100% {
@@ -267,10 +254,8 @@ body:has(.public-survey) {
 }
 
 /*
- * 결과 요소 순차 등장 — 지연값은 컴포넌트에서 animation-delay 로 준다.
- * 첫 프레임에 visibility: hidden 을 줘서, 등장 전 투명한 동안에는 터치도 먹지 않게 한다(처음으로 버튼 등).
- * fill-mode 는 backwards: 대기 중엔 첫 프레임(숨김)으로 있고, 끝나면 transform 을 남기지 않아
- * 글자가 레이어로 굳어 흐려지는 일이 없다.
+ * 결과 요소 순차 등장 (지연은 animation-delay).
+ * 등장 전에는 visibility: hidden 으로 터치를 막고, backwards 로 끝난 뒤 transform 을 남기지 않는다.
  */
 @keyframes result-enter {
   from {
@@ -323,7 +308,7 @@ body:has(.public-survey) {
   animation: result-enter-fade 600ms ease-out backwards;
 }
 
-/* 핑크 설명 박스: 위→아래로 살짝 깊어지는 그라데이션 + 좌상단 은은한 광택 + 윗면 하이라이트. 움직임은 없다. */
+/* 설명 박스 배경 */
 .result-desc-box {
   background:
     radial-gradient(120% 160% at 0% 0%, rgb(255 255 255 / 0.16), transparent 55%),
@@ -333,7 +318,7 @@ body:has(.public-survey) {
     0 14px 30px -18px rgb(225 80 130 / 0.55);
 }
 
-/* KEY POINT 제목: 핑크 톤 안에서 천천히 흐르는 그라데이션 글자 */
+/* KEY POINT 제목 그라데이션 */
 @keyframes result-text-shimmer {
   to {
     background-position: -200% 0;
@@ -378,10 +363,7 @@ body:has(.public-survey) {
   }
 }
 
-/*
- * 메인/설문 화면 공통 타이포 규칙.
- * Pretendard 한글은 기본 자간이 넓게 느껴져 살짝 조이고, 단어 중간에서 줄이 끊기지 않게 한다.
- */
+/* 메인/설문 화면 타이포 */
 .event-screen {
   font-family:
     "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
@@ -389,7 +371,7 @@ body:has(.public-survey) {
   word-break: keep-all;
 }
 
-/* 문항이 바뀔 때 질문+선택지 묶음이 살짝 떠오르며 바뀐다 — 화면이 커서 "바뀌었다"는 신호가 필요하다. */
+/* 문항 전환 애니메이션 */
 @keyframes question-enter {
   from {
     opacity: 0;
@@ -405,9 +387,7 @@ body:has(.public-survey) {
   animation: question-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/*
- * 메인 CTA 배너: 행사장에서 멀리서도 "누를 수 있는 곳"으로 읽히도록 빛이 주기적으로 한 번 훑고 지나간다.
- */
+/* 메인 CTA 배너 하이라이트 */
 @keyframes cta-shine {
   0%,
   62% {
@@ -428,7 +408,7 @@ body:has(.public-survey) {
   pointer-events: none;
 }
 
-/* 메인 화면 "화면을 터치하세요" 안내: 천천히 깜빡이며 대기 상태임을 알린다. */
+/* 메인 화면 터치 안내 깜빡임 */
 @keyframes touch-hint {
   0%,
   100% {

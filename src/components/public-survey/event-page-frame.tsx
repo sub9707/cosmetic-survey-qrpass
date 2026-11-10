@@ -1,13 +1,9 @@
 import type { ReactNode } from "react";
 
-/**
- * 메인/설문 화면 공통 레이아웃: 흰 바탕 + 상·하단 이벤트 핑크 띠.
- * 810x1440 캔버스 전체를 채운다.
- */
+/** 메인/설문 화면 공통 레이아웃 (상·하단 핑크 띠) */
 export function EventPageFrame({ children }: { children: ReactNode }) {
   return (
-    // 띠 밑 바탕도 핑크로 깐다 — 캔버스를 소수 배율로 확대하면 좌우 경계 픽셀이 반투명으로 그려져서,
-    // 띠 아래가 흰색이면 그 흰색이 비쳐 띠 양끝에 얇은 흰 선이 생긴다.
+    // 소수 배율 확대 시 띠 양끝에 흰 선이 비치지 않도록 바탕도 핑크로 깐다.
     <div
       className="event-screen relative flex h-full w-full flex-col overflow-hidden bg-background"
       style={{

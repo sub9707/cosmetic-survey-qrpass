@@ -13,8 +13,7 @@ interface BubbleConfig {
   driftY: number;
 }
 
-// 화면 가장자리(좌우 끝 + 상하 끝)에만 배치해 중앙 콘텐츠를 가리지 않는다.
-// 각도와 크기를 크게 벌려서 같은 이미지를 복제한 티가 덜 나고 화면에 입체감이 생기게 한다.
+// 중앙 콘텐츠를 가리지 않도록 가장자리에만 배치한다.
 const BUBBLES: BubbleConfig[] = [
   {
     top: "5%",
@@ -194,10 +193,7 @@ const BUBBLES: BubbleConfig[] = [
   },
 ];
 
-/**
- * 결과 화면 가장자리에 은은하게 떠다니는 장식용 방울들.
- * 항상 뒤(z-0)에 그려지고 DOM 순서상으로도 먼저 나오므로 다른 요소 위로 올라오지 않는다.
- */
+/** 결과 화면 배경 장식 방울 */
 export function FloatingBubbles() {
   return (
     <>

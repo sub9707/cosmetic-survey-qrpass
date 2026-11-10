@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { SURVEY_PATHS, useSurveyContent, type SurveyLang } from "@/lib/public-survey/content";
 import { cn } from "@/lib/utils";
 
-// 각 언어 사용자가 자기 언어를 바로 알아보도록 그 언어로 적는다 (키오스크와 같다).
+// 언어 이름은 해당 언어로 표기한다.
 const OPTIONS: { lang: SurveyLang; label: string }[] = [
   { lang: "ko", label: "한국어" },
   { lang: "zh", label: "中文" },
@@ -10,7 +10,7 @@ const OPTIONS: { lang: SurveyLang; label: string }[] = [
   { lang: "en", label: "English" },
 ];
 
-/** 한/중/일/영 페이지 전환 (810px 캔버스 기준 크기). 언어별로 주소가 따로라 링크로 옮겨 간다. */
+/** 언어별 페이지로 이동하는 언어 선택 */
 export function LangToggle({ className }: { className?: string }) {
   const { lang } = useSurveyContent();
 

@@ -24,22 +24,15 @@ import { cn } from "@/lib/utils";
 interface ResultScreenProps {
   answers: ChoiceLabel[];
   onReset: () => void;
-  /** 설문을 바로 다시 시작한다 (루틴 다시 선택하기) */
+  /** 설문 다시 하기 */
   onRetake: () => void;
-  /**
-   * 브라우저에 저장된 결과로 다시 연 경우. 이미 본 결과이므로 흰 화면·confetti·시간차 등장 연출 없이
-   * 바로 보여준다.
-   */
+  /** 저장된 결과로 다시 연 경우. 등장 연출 없이 바로 보여준다. */
   restored?: boolean;
 }
 
-// snow는 오래 지속되도록 realistic보다 훨씬 길게 잡는다.
 const SNOW_DURATION_MS = 10000;
 
-/**
- * 결과 요소 등장 순서(ms). 흰 화면이 걷히는 동안(~700ms) 위에서부터 차례로 올라온다.
- * 한 번에 다 보이지 않게 하되, 전체가 2초 안에 끝나 기다리는 느낌은 없게 한다.
- */
+/** 결과 요소 등장 지연 (ms) */
 const ENTER_DELAY = {
   logo: 150,
   card: 350,
@@ -53,16 +46,12 @@ const ENTER_DELAY = {
 } as const;
 
 const DESC_FONT_MAX = 20;
-// 영어처럼 줄이 긴 언어도 줄 구성 그대로 한 줄에 들어오도록 하한을 넉넉히 둔다.
 const DESC_FONT_MIN = 13;
 
-/** 결과 화면 배경색 — 결과 화면을 감싸는 쪽(공개 설문·패스 페이지)이 같이 쓴다. */
+/** 결과 화면 배경색 (공개 설문·패스 페이지 공용) */
 export const RESULT_BACKGROUND = "#fbecef";
 
-/**
- * 설명 박스 문구는 데이터의 줄 구성(보통 3줄) 그대로 보여야 한다 — 줄마다 nowrap 으로 두고,
- * 가장 긴 줄이 박스 폭을 넘으면 넘지 않을 때까지 글자 크기를 0.5px 씩 줄인다.
- */
+/** 설명 박스의 가장 긴 줄이 폭에 맞을 때까지 글자 크기를 0.5px 씩 줄인다. */
 function useFitDescFont(deps: unknown) {
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -83,8 +72,7 @@ function useFitDescFont(deps: unknown) {
     }
 
     fit();
-    // 결과 화면 폰트(S-Core Dream 굵기별 파일)는 처음 쓰일 때 내려받는다. 대체 폰트로 잰 크기로는
-    // 실제 폰트에서 줄이 넘쳐 잘릴 수 있으니, 폰트가 다 들어오면 한 번 더 맞춘다.
+    // 웹폰트 로드 후 크기가 달라지므로 한 번 더 맞춘다.
     let cancelled = false;
     void document.fonts.ready.then(() => {
       if (!cancelled) fit();
@@ -99,21 +87,15 @@ function useFitDescFont(deps: unknown) {
 
 interface ResultRoutineBodyProps {
   routine: ResultRoutine;
-  /** 영어 제품명처럼 한 줄에 안 들어가는 언어는 제품명을 두 줄까지 허용한다. */
+  /** 제품명 두 줄 허용 여부 */
   wrapProductLabels: boolean;
-  /**
-   * 등장 연출(시간차로 떠오르기)·로고 둥실·반짝이·글자 흐름을 켤지.
-   * 패스 페이지 결과처럼 조용히 보여줄 곳에서는 끄고, 배경 방울만 움직이게 둔다.
-   */
+  /** 등장·장식 애니메이션 사용 여부 */
   animated?: boolean;
-  /** 로고와 결과 카드 사이에 넣는 한 줄 (패스 페이지의 "OOO님에게 추천드리는…") */
+  /** 로고와 결과 카드 사이 문구 */
   intro?: ReactNode;
 }
 
-/**
- * 결과 화면 본문 — 로고, 추천 루틴 카드, 하단 워드마크.
- * 공개 설문 결과(ResultScreen)와 입장 처리 후 패스 페이지가 같은 디자인을 쓴다.
- */
+/** 결과 화면 본문. 공개 설문과 패스 페이지가 함께 쓴다. */
 export function ResultRoutineBody({
   routine,
   wrapProductLabels,
@@ -122,7 +104,6 @@ export function ResultRoutineBody({
 }: ResultRoutineBodyProps) {
   const descBoxRef = useFitDescFont(routine);
 
-  // 연출을 끄면 등장 클래스·지연을 아예 붙이지 않는다.
   const enter = (className: string, delayMs: number): { className?: string; style?: CSSProperties } =>
     animated ? { className, style: { animationDelay: `${delayMs}ms` } } : {};
   const logoEnter = enter("result-enter-drop", ENTER_DELAY.logo);
@@ -135,7 +116,6 @@ export function ResultRoutineBody({
 
   return (
     <>
-      {/* 상단 풍선 로고 + 좌우 하트 */}
       <div
         className={cn("relative z-10 flex w-full shrink-0 items-center justify-center", logoEnter.className)}
         style={logoEnter.style}
@@ -166,7 +146,6 @@ export function ResultRoutineBody({
 
       {intro}
 
-      {/* 결과 카드 (+ 흰 박스 뒤에 깔리는 별 장식) */}
       <div
         className={cn(
           "relative z-10 w-[738px] shrink-0",
@@ -175,7 +154,6 @@ export function ResultRoutineBody({
         )}
         style={cardEnter.style}
       >
-        {/* 별 에셋들 — 흰 박스보다 아래 z-index라 박스 뒤로 비쳐 보인다. */}
         <img
           src={asset("assets/star-top-right.png")}
           alt=""
@@ -199,7 +177,6 @@ export function ResultRoutineBody({
         />
 
         <div className="relative z-10 rounded-[40px] bg-white/40 px-12 pt-14 pb-12 shadow-[0_24px_60px_-30px_rgba(220,120,150,0.4)] ring-1 ring-white/50">
-          {/* 카드 좌상단 모서리에 걸치는 스마일 스티커 (박스 위) */}
           <img
             src={asset("assets/smile.png")}
             alt=""
@@ -208,7 +185,6 @@ export function ResultRoutineBody({
             className="absolute -top-7 -left-5 z-20 size-[58px]"
           />
 
-          {/* 소제목 + 하이라이트 헤드라인 */}
           <div className="flex flex-col items-center gap-2 text-center">
             <p
               className={cn("text-[24px] font-medium text-foreground", eyebrowEnter.className)}
@@ -229,7 +205,6 @@ export function ResultRoutineBody({
             </h2>
           </div>
 
-          {/* 3단계 제품 (사이 > 화살표) */}
           <div className="relative mt-9 flex items-start justify-center gap-1">
             <img
               src={asset("assets/glowy-girl.png")}
@@ -249,7 +224,6 @@ export function ResultRoutineBody({
                     <div
                       className={cn(
                         "flex h-[180px] items-center",
-                        // 제품명 높이 + gap 만큼 내려 이미지 칸 가운데에 맞춘다.
                         wrapProductLabels ? "mt-[64px]" : "mt-[40px]",
                         arrow.className,
                       )}
@@ -264,8 +238,7 @@ export function ResultRoutineBody({
                     className={cn("flex w-[180px] flex-col items-center gap-3", item.className)}
                     style={item.style}
                   >
-                    {/* 제품명은 한 줄 — 칸보다 조금 길면 양옆 여백으로 넘친다.
-                        영어 제품명은 한 줄로는 옆 칸을 침범하므로 두 줄까지 허용한다(높이 고정). */}
+                    {/* 영어 제품명은 두 줄까지 허용한다. */}
                     <p
                       className={cn(
                         "text-center font-bold text-event-primary",
@@ -291,7 +264,6 @@ export function ResultRoutineBody({
             })}
           </div>
 
-          {/* 핑크 설명 박스 */}
           <div
             ref={descBoxRef}
             className={cn(
@@ -314,7 +286,6 @@ export function ResultRoutineBody({
             ))}
           </div>
 
-          {/* KEY POINT */}
           <div
             className={cn("mt-7 flex flex-col items-center gap-2", keyPointEnter.className)}
             style={keyPointEnter.style}
@@ -348,7 +319,6 @@ export function ResultRoutineBody({
         </div>
       </div>
 
-      {/* 하단 브랜드 워드마크 — 로고 이미지를 핑크로 마스크 컬러링 */}
       <div
         aria-hidden="true"
         className={cn(
@@ -372,7 +342,7 @@ export function ResultRoutineBody({
   );
 }
 
-/** 설문 완료 후 보여주는 추천 루틴 결과 화면. */
+/** 공개 설문 결과 화면 */
 export function ResultScreen({ answers, onReset, onRetake, restored = false }: ResultScreenProps) {
   const choice = useMemo(() => recommendChoice(answers), [answers]);
   const t = useSurveyContent();
@@ -380,7 +350,7 @@ export function ResultScreen({ answers, onReset, onRetake, restored = false }: R
   const [confirmingReset, setConfirmingReset] = useState(false);
   const confettiCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  // 결과 등장 시 confetti + 눈발 연출. 저장된 결과로 다시 연 경우에는 생략한다.
+  // 저장된 결과로 다시 연 경우에는 confetti 를 생략한다.
   useEffect(() => {
     const canvas = confettiCanvasRef.current;
     if (!canvas || restored) return;
@@ -414,7 +384,6 @@ export function ResultScreen({ answers, onReset, onRetake, restored = false }: R
         style={restored ? undefined : { animationDelay: `${ENTER_DELAY.footer}ms` }}
         className={cn("relative z-10 mt-4 flex shrink-0 items-center gap-3", !restored && "result-enter-fade")}
       >
-        {/* 루틴 다시 선택하기 — 메인을 거치지 않고 바로 설문 1번으로 간다. */}
         <button
           type="button"
           onClick={onRetake}
@@ -423,7 +392,6 @@ export function ResultScreen({ answers, onReset, onRetake, restored = false }: R
           <RefreshCw className="size-4.5" />
           {t.nav.retake}
         </button>
-        {/* 처음으로 — 눈에 띄지 않게 고스트 버튼. 결과를 실수로 날리지 않게 한 번 더 묻는다. */}
         <button
           type="button"
           onClick={() => setConfirmingReset(true)}
