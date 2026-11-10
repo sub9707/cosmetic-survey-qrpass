@@ -9,7 +9,7 @@ export function isValidKoreanMobile(raw: string): boolean {
   return KR_MOBILE.test(normalizePhone(raw));
 }
 
-/** 010-1234-5678 형태로 표시용 포맷 */
+/** 010-1234-5678 형식으로 포맷 */
 export function formatPhone(raw: string): string {
   const digits = normalizePhone(raw);
   if (digits.length < 4) return digits;
@@ -20,7 +20,7 @@ export function formatPhone(raw: string): string {
   return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
 }
 
-/** 로그/화면 노출용 마스킹: 010****1234 (draft.md §17) */
+/** 로그/화면 노출용 마스킹: 010****1234 */
 export function maskPhone(raw: string): string {
   const digits = normalizePhone(raw);
   if (digits.length < 7) return "***";

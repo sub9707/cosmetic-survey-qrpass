@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** ISO 8601 문자열이거나 null("제한 없음"). 빈 문자열도 null 로 받아준다. */
+/** ISO 8601 또는 null(제한 없음). 빈 문자열은 null 로 본다. */
 const isoOrNull = z
   .union([z.string(), z.null()])
   .transform((v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null))

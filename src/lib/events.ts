@@ -4,11 +4,7 @@ import { eventPeriodState } from "@/lib/utils/event-period";
 import type { EventDetail } from "@/types/event";
 
 /**
- * 행사 조회 진입점.
- *
- * 문항/로고/문구 같은 정적 설정은 코드(`src/lib/data/event.ts`)에 있고,
- * 상태와 공개 기간은 관리자가 화면에서 바꾸므로 DB(events 행)가 원본이다.
- * 둘을 여기서 한 번만 합쳐서, 호출부는 합쳐진 EventDetail 만 다루게 한다.
+ * 정적 행사 설정(`data/event.ts`)과 DB 의 상태·공개 기간을 합쳐 EventDetail 을 만든다.
  */
 export async function getEventBySlug(
   slug: string,
@@ -27,7 +23,7 @@ function mergeEvent(
 ): EventDetail {
   return {
     ...EVENT,
-    // 이름/상태/기간은 DB가 이긴다.
+    // 이름/상태/기간은 DB 값을 우선한다.
     name: row.name || EVENT.name,
     status: row.status,
     startAt: row.startAt,

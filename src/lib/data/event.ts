@@ -1,8 +1,8 @@
 import type { EventDetail } from "@/types/event";
 
 /**
- * 행사 정의(단일 행사). 설문 문항/문구/로고가 여기 있고, `lib/events.ts` 가 이걸 반환한다.
- * D1에는 FK 대상 + 문항 메타 조인용으로 같은 값이 시드된다 (migrations/0001_seed.sql).
+ * 행사 정적 설정 (설문 문항, 문구, 로고).
+ * 같은 id/문항 메타가 D1 에도 시드되어 있다.
  */
 export const EVENT: EventDetail = {
   id: "mfc",
@@ -67,7 +67,6 @@ export const EVENT: EventDetail = {
       id: "q5",
       order: 5,
       question: "바이오던스 콜라겐 라인 중\n가장 궁금하거나 써보고 싶은 제품은?",
-      // 이 문항만 아래 줄(제품명)을 굵게 — 시안 기준.
       choiceEmphasis: "last",
       choices: {
         A: "메이크업 전 피부결을 쫀쫀하게 준비해주는\n콜라겐 세럼",
