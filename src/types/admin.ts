@@ -1,6 +1,6 @@
 import type { ChoiceLabel, NotificationStatus } from "@/lib/constants";
 
-/** 관리자 통계 화면 상단 요약 지표 */
+/** 관리자 통계 요약 */
 export interface AdminEventStats {
   /** 누적 참여자 수 (전체 기간) */
   totalParticipants: number;
@@ -36,17 +36,17 @@ export interface AdminDailyStat {
   checkedIn: number;
 }
 
-/** 대학(배포 채널)별 발급/입장 현황 — 관리자 전용 (linkCode 포함) */
+/** 대학별 발급/입장 현황 (관리자 전용) */
 export interface AdminSchoolStat {
   /** 내부 슬러그 (필터/CSV 키) */
   code: string;
-  /** 배포 URL에 쓰이는 불투명 코드. 관리자 화면에서 링크를 조립할 때만 쓴다. */
+  /** 배포 링크 코드 */
   linkCode: string;
   name: string;
   capacity: number;
   /** 실제 participants 행 수 */
   registered: number;
-  /** capacity - issued_count (예약 카운터 기준 잔여) */
+  /** capacity - issued_count */
   remaining: number;
   checkedIn: number;
   active: boolean;
@@ -54,7 +54,7 @@ export interface AdminSchoolStat {
   endAt: string | null;
 }
 
-/** 공개 설문(/public-survey) 일자별(KST 응답일 기준) 응답 인원 */
+/** 공개 설문 일자별(KST) 응답 인원 */
 export interface AdminPublicSurveyDailyStat {
   /** YYYY-MM-DD (KST) */
   date: string;

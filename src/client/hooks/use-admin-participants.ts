@@ -14,13 +14,8 @@ export type AdminParticipantsState =
 type ActionResult = { ok: true } | { ok: false; message: string };
 
 /**
- * 입장 처리 관리: 등록일과 무관하게 대학별(또는 전체) 명단을 페이지 단위로 조회하고,
- * 입장 확인/취소/시각 수정 액션을 제공한다.
- *
- * 날짜로 거르지 않는 이유: 현장 입구에는 며칠 전에 신청한 사람이 온다.
- *
- * 액션이 성공하면 onPatched 로 바뀐 값을 알려 화면(목록·검색 결과)을 즉시 고치고,
- * 처리자 이름 등 서버 값은 뒤에서 조용히 다시 받아온다.
+ * 입장 관리 명단 조회와 입장 확인/취소/시각 수정.
+ * 액션 성공 시 onPatched 로 화면을 즉시 갱신하고, 서버 값은 뒤에서 다시 받아온다.
  */
 export function useAdminParticipants(
   eventId: string | undefined,
@@ -77,7 +72,7 @@ export function useAdminParticipants(
 
   useEffect(() => reload(), [reload]);
 
-  /** 목록 한 사람을 즉시 고치고(입장 인원 수도 함께), 알림 후 서버 값으로 다시 맞춘다. */
+  /** 목록과 입장 인원을 즉시 갱신한 뒤 서버 값으로 다시 맞춘다. */
   function applyPatch(participantId: string, fields: Partial<AdminParticipantSummary>) {
     setState((prev) => {
       if (prev.status !== "ready") return prev;
@@ -117,7 +112,6 @@ export function useAdminParticipants(
     applyPatch(participantId, { checkedInAt: null, checkedInByName: null });
   }
 
-  /** checkedInAtIso: 표준 ISO 문자열 (호출부에서 로컬 입력값을 변환해 전달) */
   async function updateCheckInTime(participantId: string, checkedInAtIso: string): Promise<ActionResult> {
     setActionError(null);
     const res = await fetch(`${apiBase}/participants/${participantId}/check-in`, {

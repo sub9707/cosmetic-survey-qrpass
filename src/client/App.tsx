@@ -25,16 +25,13 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      {/* 고객 퍼널은 대학 커뮤니티별 불투명 링크 코드(:linkCode)를 달고 다닌다.
-          코드 없이 들어오면 참여를 막고 안내만 한다. */}
+      {/* 고객 경로는 대학별 배포 링크 코드(:linkCode)가 필요하다. 코드가 없으면 안내만 한다. */}
       <Route path="/event/:eventSlug" element={<EventSchoolRequiredPage />} />
       <Route path="/event/:eventSlug/u/:linkCode" element={<EventLandingPage />} />
       <Route path="/event/:eventSlug/u/:linkCode/survey" element={<EventSurveyPage />} />
       <Route path="/event/:eventSlug/u/:linkCode/complete" element={<EventCompletePage />} />
-      {/* 발급된 패스는 채널과 무관하다. */}
       <Route path="/event/:eventSlug/pass/:participantId" element={<EventPassPage />} />
-      {/* 학교 코드·참가 등록 없이 누구나 들어와 설문 → 결과만 보는 공개 경로 */}
-      {/* 언어별로 주소를 나눈다. key 로 구분해 언어를 바꾸면 처음 화면부터 새로 시작한다. */}
+      {/* 등록 없이 참여하는 공개 설문. 언어를 바꾸면 key 가 달라져 처음부터 시작한다. */}
       <Route path="/public-survey" element={<PublicSurveyPage key="ko" lang="ko" />} />
       <Route path="/public-survey/zh" element={<PublicSurveyPage key="zh" lang="zh" />} />
       <Route path="/public-survey/ja" element={<PublicSurveyPage key="ja" lang="ja" />} />
@@ -42,7 +39,7 @@ export function App() {
       <Route path="/staff/login" element={<StaffLoginPage />} />
       <Route path="/staff" element={<StaffHomePage />} />
       <Route path="/staff/:eventId" element={<StaffLayout />}>
-        {/* 참여자/입장관리는 관리자 화면을 그대로 쓴다 (StaffLayout 이 /api/staff 로 돌려준다). */}
+        {/* 관리자 화면을 재사용하고 API 만 /api/staff 로 바꾼다. */}
         <Route index element={<AdminParticipantsPage />} />
         <Route path="check-ins" element={<AdminCheckInsPage />} />
         <Route path="scan" element={<StaffScannerPage />} />

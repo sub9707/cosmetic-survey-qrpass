@@ -12,7 +12,7 @@ export type EventSchoolQueryState =
       status: "ready";
       event: EventDetail;
       school: SchoolCapacity;
-      /** 등록 폼의 봇 방지 위젯용 공개 키. 미설정이면 null. */
+      /** Turnstile 사이트 키. 미설정이면 null. */
       turnstileSiteKey: string | null;
     }
   | { status: "not-found" };
@@ -36,7 +36,7 @@ function load<T>(url: string, setState: (s: T) => void, notFound: T, toState: (j
   };
 }
 
-/** 행사 메타만 필요한 화면(발급된 패스 확인)용: GET /api/events/:slug */
+/** GET /api/events/:slug */
 export function useEvent(eventSlug: string | undefined): EventQueryState {
   const [state, setState] = useState<EventQueryState>({ status: "loading" });
 
@@ -54,11 +54,7 @@ export function useEvent(eventSlug: string | undefined): EventQueryState {
   return state;
 }
 
-/**
- * 고객 퍼널(랜딩/설문/완료)용: GET /api/events/:slug/u/:linkCode.
- * 잘못된 링크 코드와 존재하지 않는 행사는 서버가 똑같이 404로 돌려주므로
- * 여기서도 구분하지 않는다 — 유효한 코드를 찾아 헤매기 어렵게 하기 위함.
- */
+/** GET /api/events/:slug/u/:linkCode. 잘못된 코드와 없는 행사는 구분하지 않는다. */
 export function useEventSchool(
   eventSlug: string | undefined,
   linkCode: string | undefined,

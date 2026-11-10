@@ -9,18 +9,15 @@ export type AdminStatsState =
       status: "ready";
       stats: AdminEventStats;
       questions: AdminQuestionStat[];
-      /** 선택된 필터와 무관하게 항상 행사 전체 기준 */
+      /** 필터와 무관하게 행사 전체 기준 */
       schools: AdminSchoolStat[];
     };
 
-/**
- * 관리자 통계 화면: GET /api/admin/events/:eventId/stats
- * school 에 대학 슬러그를 주면 요약/문항 분포가 그 대학만 집계된다 ("all" 이면 전체).
- */
+/** GET /api/admin/events/:eventId/stats. school 이 "all" 이면 행사 전체를 집계한다. */
 export function useAdminStats(
   eventId: string | undefined,
   school: string = ALL_SCHOOLS,
-  /** 값이 바뀌면 같은 조건으로 다시 받아온다 (새로고침 버튼). */
+  /** 값이 바뀌면 다시 조회한다. */
   refreshKey = 0,
 ): AdminStatsState {
   const [state, setState] = useState<AdminStatsState>({ status: "loading" });

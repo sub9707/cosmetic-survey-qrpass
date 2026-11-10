@@ -7,11 +7,11 @@ export type AdminDailyState =
   | { status: "error" }
   | { status: "ready"; daily: AdminDailyStat[] };
 
-/** 관리자 일자별 참여 인원: GET /api/admin/events/:eventId/daily */
+/** GET /api/admin/events/:eventId/daily */
 export function useAdminDaily(
   eventId: string | undefined,
   school: string = ALL_SCHOOLS,
-  /** 값이 바뀌면 같은 조건으로 다시 받아온다 (새로고침 버튼). */
+  /** 값이 바뀌면 다시 조회한다. */
   refreshKey = 0,
 ): AdminDailyState {
   const [state, setState] = useState<AdminDailyState>({ status: "loading" });

@@ -10,7 +10,7 @@ export type AdminParticipantListState =
   | { status: "error" }
   | { status: "ready"; participants: AdminParticipantSummary[]; total: number };
 
-/** 참여자 관리 화면: 대학별 전체 명단 페이지 조회 + 수정/삭제 액션. */
+/** 참여자 명단 페이지 조회와 수정/삭제 */
 export function useAdminParticipantList(
   eventId: string | undefined,
   apiBase: ConsoleApiBase,
@@ -41,7 +41,7 @@ export function useAdminParticipantList(
         if (!res.ok) throw new Error("failed to load participants");
         const data = (await res.json()) as { participants: AdminParticipantSummary[]; total: number };
         if (cancelled) return;
-        // 마지막 페이지의 마지막 사람을 지우면 빈 페이지가 된다 — 실제 마지막 페이지로 당긴다.
+        // 마지막 페이지가 비면 이전 페이지로 이동한다.
         const lastPage = Math.max(1, Math.ceil(data.total / PARTICIPANTS_PAGE_SIZE));
         if (page > lastPage) {
           setPage(lastPage);
