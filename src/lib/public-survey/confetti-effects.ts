@@ -1,9 +1,9 @@
 import type { CreateTypes, Options } from "canvas-confetti";
 
-// 흰색 + 밝은 테마 핑크(--event-primary 근사 hex)만 사용한다.
+// 흰색 + 테마 핑크(--event-primary)
 const CONFETTI_COLORS = ["#ffffff", "#ec3e72"];
 
-/** canvas-confetti 데모의 "Realistic Look" 프리셋. 결과 등장 시 한 번 터뜨린다. */
+/** canvas-confetti "Realistic Look" 프리셋 */
 export function fireRealisticConfetti(instance: CreateTypes) {
   const count = 200;
   const defaults: Options = { origin: { y: 0.7 }, colors: CONFETTI_COLORS };
@@ -19,7 +19,7 @@ export function fireRealisticConfetti(instance: CreateTypes) {
   fire(0.1, { spread: 120, startVelocity: 45 });
 }
 
-/** canvas-confetti 데모의 "Snow" 프리셋. isCancelled가 true를 반환하면 다음 프레임에서 멈춘다. */
+/** canvas-confetti "Snow" 프리셋. isCancelled 가 true 면 다음 프레임에서 멈춘다. */
 export function fireSnowConfetti(instance: CreateTypes, durationMs: number, isCancelled: () => boolean) {
   const animationEnd = Date.now() + durationMs;
   let skew = 1;

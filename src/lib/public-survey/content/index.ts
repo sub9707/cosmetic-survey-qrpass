@@ -13,7 +13,7 @@ export const SURVEY_CONTENT: Record<SurveyLang, PublicSurveyContent> = {
   en: EN_CONTENT,
 };
 
-/** 언어별 페이지 경로. 한국어가 기본 주소다. */
+/** 언어별 페이지 경로 */
 export const SURVEY_PATHS: Record<SurveyLang, string> = {
   ko: "/public-survey",
   zh: "/public-survey/zh",
@@ -23,7 +23,7 @@ export const SURVEY_PATHS: Record<SurveyLang, string> = {
 
 export const SurveyContentContext = createContext<PublicSurveyContent>(KO_CONTENT);
 
-/** 현재 페이지 언어의 화면 문구. PublicSurveyPage 가 제공한다. */
+/** 현재 언어의 화면 문구 (PublicSurveyPage 가 제공) */
 export function useSurveyContent(): PublicSurveyContent {
   return useContext(SurveyContentContext);
 }

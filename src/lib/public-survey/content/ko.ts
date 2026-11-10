@@ -1,7 +1,6 @@
 import type { PublicSurveyContent } from "@/lib/public-survey/content/types";
 import { RESULT_NAMES } from "@/lib/public-survey/result";
 
-/** 키오스크(biodance-kiosk-revised)와 같은 문항·결과 문구. */
 export const KO_CONTENT: PublicSurveyContent = {
   lang: "ko",
   landingCta: "나에게 맞는 콜라겐 루틴 찾기",
@@ -72,15 +71,11 @@ export const KO_CONTENT: PublicSurveyContent = {
       },
     },
   ],
-  /**
-   * 선택 비율(최다 선택 라벨)에 따른 결과.
-   *  A → 오늘은 쌩얼 DAY  / B → 가볍게 꾸미는 데일리 DAY
-   *  C → FULL MAKE-UP DAY / D → 내일은 정말 중요한 D-DAY
-   */
+  /** 최다 선택 라벨별 결과 */
   routines: {
     A: {
       eyebrow: "오늘은 쌩얼 DAY!",
-      // 헤드라인 = DB 에 저장되는 추천 루틴명 (한 곳에서만 관리)
+      // 헤드라인은 DB 에 저장되는 추천 루틴명과 같다.
       headline: RESULT_NAMES.A,
       products: [
         { key: "bubbleBooster", label: "버블부스터" },

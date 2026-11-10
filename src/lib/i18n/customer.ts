@@ -8,16 +8,13 @@ import { KO_CONTENT } from "@/lib/public-survey/content/ko";
 import type { EventSurveyQuestion } from "@/types/event";
 
 /**
- * 고객 퍼널(학교 링크 → 설문 → 제출 → 알림톡 패스) 화면 언어.
- * 번역 원문은 키오스크(biodance-kiosk-revised/src/renderer/src/lib/{i18n,questions,results}).
- *
- * 화면 문구만 바뀐다 — 서버로 보내는 값(문항 id·선택지 라벨 A~D)은 언어와 무관하므로
- * DB 에 쌓이는 응답·통계는 한국어로 참여한 것과 완전히 같다. 언어 자체도 저장하지 않는다.
+ * 고객 화면 다국어 문구. 화면 문구만 바뀌고, 서버로 보내는 값(문항 id, 선택지 라벨)은
+ * 언어와 무관하다.
  */
 export const LANGS = ["ko", "zh", "ja", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 
-/** 각 언어 사용자가 자기 언어를 바로 알아보도록 그 언어로 적는다. */
+/** 언어 이름은 해당 언어로 표기한다. */
 export const LANG_LABELS: Record<Lang, string> = {
   ko: "한국어",
   zh: "中文",
@@ -25,15 +22,13 @@ export const LANG_LABELS: Record<Lang, string> = {
   en: "English",
 };
 
-/** <html lang> — 한자 글꼴·줄바꿈 규칙이 언어에 맞게 적용된다 (globals.css 의 :lang 규칙). */
+/** <html lang> 값 (globals.css 의 :lang 규칙에 쓰인다) */
 const HTML_LANG: Record<Lang, string> = { ko: "ko", zh: "zh-CN", ja: "ja", en: "en" };
 
-/** 날짜 표기 로캘 (시각은 언제나 KST). */
+/** 날짜 표기 로캘 (시각은 KST) */
 export const DATE_LOCALE: Record<Lang, string> = { ko: "ko-KR", zh: "zh-CN", ja: "ja-JP", en: "en-US" };
 
-// ---- 선택 언어 보관 ----
-// 링크 → 설문 → 제출이 서로 다른 라우트라 언어를 페이지 밖에 둔다. localStorage 에 남겨서
-// 같은 브라우저로 패스 페이지를 다시 열어도 고른 언어가 유지된다.
+// 선택 언어는 라우트가 바뀌어도 유지되도록 localStorage 에 저장한다.
 
 const STORAGE_KEY = "qr-pass:lang";
 const listeners = new Set<() => void>();
@@ -42,13 +37,13 @@ function isLang(value: unknown): value is Lang {
   return typeof value === "string" && (LANGS as readonly string[]).includes(value);
 }
 
-/** 고른 적이 없으면 기기 언어를 따른다 (알림톡 인앱 브라우저처럼 저장소가 다른 경우 대비). */
+/** 저장된 언어가 없으면 기기 언어를 따른다. */
 function detectLang(): Lang {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (isLang(stored)) return stored;
   } catch {
-    // 저장소 차단(사생활 보호 모드 등) — 기기 언어로 넘어간다.
+    // 저장소를 쓸 수 없으면 기기 언어로 넘어간다.
   }
   const prefix = (navigator.language || "ko").slice(0, 2).toLowerCase();
   return isLang(prefix) ? prefix : "ko";
@@ -66,7 +61,7 @@ function setLang(lang: Lang) {
   try {
     window.localStorage.setItem(STORAGE_KEY, lang);
   } catch {
-    // 저장 실패는 무시 — 이번 방문 동안은 메모리 값으로 유지된다.
+    // 저장 실패는 무시한다.
   }
   listeners.forEach((l) => l());
 }
@@ -76,17 +71,13 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** 현재 고객 화면 언어와 변경 함수. */
+/** 현재 고객 화면 언어와 변경 함수 */
 export function useLang(): [Lang, (lang: Lang) => void] {
   const lang = useSyncExternalStore(subscribe, getLang, () => "ko" as Lang);
   return [lang, useCallback(setLang, [])];
 }
 
-/**
- * 고객 화면이 떠 있는 동안 <html lang> 을 현재 언어로 맞춘다 —
- * 중국어·일본어 글꼴/줄바꿈 규칙과 브라우저 번역 제안이 이 값을 따른다.
- * 고객 화면 공통 레이아웃(PageContainer) 한 곳에서만 부른다.
- */
+/** <html lang> 을 현재 언어로 맞춘다. PageContainer 에서만 호출한다. */
 export function useHtmlLang(lang: Lang) {
   useEffect(() => {
     const root = document.documentElement;
@@ -98,12 +89,10 @@ export function useHtmlLang(lang: Lang) {
   }, [lang]);
 }
 
-// ---- 화면 문구 ----
-
 interface RecommendationText {
   /** 헤드라인 앞 줄 */
   lead: string;
-  /** 헤드라인 바로 뒤에 붙는 말 (헤드라인 끝의 느낌표는 떼고 붙인다) */
+  /** 헤드라인 뒤에 붙는 말 (헤드라인 끝 느낌표는 뗀다) */
   after: string;
 }
 
@@ -158,11 +147,11 @@ export interface CustomerText {
     showStaff: [string, string];
     reopen: string;
     notReceivedTitle: string;
-    /** 가운데 굵게 강조되는 조각을 기준으로 앞/강조/뒤 */
+    /** [앞, 강조, 뒤] */
     notReceivedBody: [string, string, string];
     checkedInAlert: string;
     recommendation: RecommendationText;
-    /** 입장 처리 후 결과 화면 머리말 (예: "홍길동님에게 추천드리는 콜라겐 루틴은") */
+    /** 입장 후 결과 화면 머리말 */
     resultIntro: (name: string) => string;
   };
   consent: ConsentDoc;
@@ -474,14 +463,14 @@ export const CUSTOMER_TEXT: Record<Lang, CustomerText> = {
   },
 };
 
-/** 현재 언어의 고객 화면 문구. */
+/** 현재 언어의 고객 화면 문구 */
 export function useCustomerText(): CustomerText {
   return CUSTOMER_TEXT[useLang()[0]];
 }
 
-// ---- 추천 루틴 (패스 화면 결과) ----
+// 추천 루틴 (패스 화면 결과)
 
-/** 결과 루틴의 제품 3단계 — 언어와 무관하다 (키오스크 RESULT_ROUTINES 와 같다). */
+/** 결과 루틴 제품 3단계 (언어 무관) */
 const ROUTINE_PRODUCTS: Record<ChoiceLabel, ProductKey[]> = {
   A: ["bubbleBooster", "serum", "cream"],
   B: ["tonerPad", "serum", "jellyMist"],
@@ -489,7 +478,7 @@ const ROUTINE_PRODUCTS: Record<ChoiceLabel, ProductKey[]> = {
   D: ["tonerPad", "serum", "maskPack"],
 };
 
-/** 제품명은 억지로 옮기지 않고 중국어·일본어 화면에서도 영어 이름을 그대로 쓴다 (키오스크와 같다). */
+/** 제품명은 한국어 외 모든 언어에서 영어 이름을 쓴다. */
 const EN_PRODUCT_NAMES: Record<ProductKey, string> = {
   bubbleBooster: "Bubble Booster",
   tonerPad: "Collagen Toner Pad",
@@ -502,7 +491,7 @@ const EN_PRODUCT_NAMES: Record<ProductKey, string> = {
 
 type RoutineCopy = Omit<ResultRoutine, "products">;
 
-/** 한국어 외 결과 문구 (키오스크 RESULT_COPY). 한국어는 공개 설문 콘텐츠(KO_CONTENT)를 그대로 쓴다. */
+/** 한국어 외 결과 문구. 한국어는 KO_CONTENT 를 쓴다. */
 const ROUTINE_COPY: Record<Exclude<Lang, "ko">, Record<ChoiceLabel, RoutineCopy>> = {
   zh: {
     A: {
@@ -677,10 +666,7 @@ const ROUTINE_COPY: Record<Exclude<Lang, "ko">, Record<ChoiceLabel, RoutineCopy>
   },
 };
 
-/**
- * 최다 선택 라벨(A~D)의 결과 루틴 화면 문구. 한국어 헤드라인은 DB result 값(RESULT_NAMES)과 같다.
- * 한국어 외에는 제품명이 영어라 한 줄에 안 들어가므로 결과 화면이 두 줄까지 허용한다.
- */
+/** 최다 선택 라벨의 결과 화면 문구. 한국어 외에는 제품명을 두 줄까지 허용한다. */
 export function resultRoutine(lang: Lang, choice: ChoiceLabel): ResultRoutine {
   if (lang === "ko") return KO_CONTENT.routines[choice];
   return {
@@ -689,13 +675,13 @@ export function resultRoutine(lang: Lang, choice: ChoiceLabel): ResultRoutine {
   };
 }
 
-// ---- 설문 문항 번역 ----
+// 설문 문항 번역
 
 type QuestionText = Pick<EventSurveyQuestion, "question" | "choices">;
 
 /**
- * 문항 id 별 번역. 한국어는 행사 정의(lib/data/event.ts)를 그대로 쓰므로 여기엔 없다.
- * q5 는 마지막 줄(제품명)을 굵게 보여주므로 번역도 제품명을 마지막 줄에 둔다.
+ * 문항 id 별 번역. 한국어는 lib/data/event.ts 를 쓴다.
+ * q5 는 마지막 줄(제품명)을 강조하므로 번역도 제품명을 마지막 줄에 둔다.
  */
 export const QUESTION_TEXT: Record<Exclude<Lang, "ko">, Record<string, QuestionText>> = {
   zh: {
@@ -841,10 +827,7 @@ export const QUESTION_TEXT: Record<Exclude<Lang, "ko">, Record<string, QuestionT
   },
 };
 
-/**
- * 행사 문항을 현재 언어로 바꾼다. id·순서·강조 방식은 그대로 두고 문구만 갈아 끼우므로
- * 저장되는 응답(문항 id + A~D)은 언어와 무관하다. 번역이 없는 문항은 한국어로 둔다.
- */
+/** 문항 문구만 현재 언어로 바꾼다. 번역이 없는 문항은 한국어로 둔다. */
 export function localizeQuestions(questions: EventSurveyQuestion[], lang: Lang): EventSurveyQuestion[] {
   if (lang === "ko") return questions;
   const table = QUESTION_TEXT[lang];

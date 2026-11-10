@@ -1,9 +1,6 @@
 import type { PublicSurveyContent } from "@/lib/public-survey/content/types";
 
-/**
- * 영어 번역본. 문항 id·선택지 라벨·결과 매핑은 한국어와 1:1 로 같다.
- * 결과 설명 박스는 줄마다 한 줄로 보여야 하므로(nowrap + 글자 크기 자동 축소) 줄을 짧게 나눴다.
- */
+/** 영어 콘텐츠. 결과 설명 박스는 줄 단위로 표시되므로 줄을 짧게 나눴다. */
 export const EN_CONTENT: PublicSurveyContent = {
   lang: "en",
   landingCta: "Find My Collagen Routine",

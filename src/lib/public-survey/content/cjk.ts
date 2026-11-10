@@ -2,11 +2,7 @@ import type { PublicSurveyContent } from "@/lib/public-survey/content/types";
 import { CHOICE_LABELS, PUBLIC_SURVEY_QUESTION_COUNT } from "@/lib/public-survey/result";
 import { QUESTION_TEXT, resultRoutine } from "@/lib/i18n/customer";
 
-/**
- * 중국어·일본어 번역본. 문항·결과 문구는 고객 퍼널(lib/i18n/customer.ts)과 같은 키오스크 번역을
- * 그대로 가져다 쓴다 — 두 곳의 번역이 어긋나지 않게 한 군데서만 관리한다.
- * 문항 id·선택지 라벨·결과 매핑은 한국어와 1:1 로 같아서 DB 에는 똑같은 데이터로 쌓인다.
- */
+/** 중국어·일본어 콘텐츠. 문항·결과 번역은 lib/i18n/customer.ts 를 공유한다. */
 function build(
   lang: "zh" | "ja",
   ui: Omit<PublicSurveyContent, "lang" | "questions" | "routines" | "wrapProductLabels">,
@@ -19,7 +15,6 @@ function build(
     CHOICE_LABELS.map((label) => [label, resultRoutine(lang, label)]),
   ) as PublicSurveyContent["routines"];
 
-  // 제품명이 영어라 한 줄에 안 들어가므로 두 줄까지 허용한다.
   return { lang, questions, routines, wrapProductLabels: true, ...ui };
 }
 
