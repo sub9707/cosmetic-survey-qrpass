@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import type { ConsentDoc } from "@/lib/consent-terms";
 
-/** 체크박스 라벨 옆의 "보기" 링크. 누르면 약관 전문을 모달로 띄운다. */
+/** 약관 전문을 모달로 여는 "보기" 링크 */
 export function ConsentDialog({
   doc,
   triggerLabel = "보기",

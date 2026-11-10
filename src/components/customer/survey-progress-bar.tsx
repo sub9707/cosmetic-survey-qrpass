@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** 현재 몇 번째 문항인지 가로 블록으로 표시 (0-indexed current). */
+/** 문항 진행률 (current 는 0부터) */
 export function SurveyProgressBar({ total, current }: { total: number; current: number }) {
   return (
     <div

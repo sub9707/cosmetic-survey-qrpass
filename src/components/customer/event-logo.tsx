@@ -7,7 +7,7 @@ interface EventLogoProps {
   size?: "lg" | "sm";
 }
 
-/** 행사 로고 표시. logo 이미지가 있으면 그걸 쓰고, 없으면 이름을 텍스트로 보여준다. */
+/** 행사 로고. 이미지가 없으면 이름을 텍스트로 표시한다. */
 export function EventLogo({ name, logo, size = "lg" }: EventLogoProps) {
   if (logo) {
     return (

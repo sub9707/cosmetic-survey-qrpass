@@ -6,17 +6,12 @@ import type { ChoiceLabel } from "@/lib/constants";
 import { resultRoutine, useCustomerText, useHtmlLang, useLang } from "@/lib/i18n/customer";
 import "@/components/public-survey/public-survey.css";
 
-/**
- * 입장 처리가 끝난 참가자의 패스 페이지. 더 보여줄 QR 이 없으므로 키오스크 결과 화면
- * ("OOO님에게 추천드리는 콜라겐 루틴은 …")으로 바꿔 보여준다.
- *
- * 키오스크와 달리 로딩·효과음·confetti·시간차 등장 연출은 모두 빼고, 배경 방울만 움직인다.
- */
+/** 입장 처리 후 패스 페이지에 보여주는 추천 루틴 결과 화면 (등장 연출 없음) */
 export function PassResultScreen({
   name,
   recommendation,
 }: {
-  /** 참가자 이름. 없으면 이름 없는 머리말을 쓴다. */
+  /** 없으면 이름 없는 머리말을 쓴다. */
   name: string | null;
   recommendation: ChoiceLabel;
 }) {
@@ -28,7 +23,7 @@ export function PassResultScreen({
   return (
     <SurveyCanvas>
       <div
-        // 위쪽 여백(pt-20)은 우상단 언어 토글 자리 — 세로가 딱 맞는 화면에서 로고와 겹치지 않게 한다.
+        // pt-20: 우상단 언어 토글 자리
         className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden break-keep pt-20"
         style={{ background: RESULT_BACKGROUND }}
       >

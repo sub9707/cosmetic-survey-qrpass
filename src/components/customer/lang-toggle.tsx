@@ -1,10 +1,7 @@
 import { LANG_LABELS, LANGS, useCustomerText, useLang } from "@/lib/i18n/customer";
 import { cn } from "@/lib/utils";
 
-/**
- * default — 모바일 고객 화면(PageContainer) 크기
- * canvas  — 810x1440 캔버스 기준 크기 (입장 후 결과 화면)
- */
+/** default: 모바일 고객 화면, canvas: 810x1440 캔버스(결과 화면) */
 type ToggleSize = "default" | "canvas";
 
 const BUTTON_SIZE: Record<ToggleSize, string> = {
@@ -12,7 +9,7 @@ const BUTTON_SIZE: Record<ToggleSize, string> = {
   canvas: "h-14 px-5 text-[22px]",
 };
 
-/** 고객 화면 언어 선택 (한/중/일/영). 고른 언어는 설문 → 제출 → 패스 화면까지 이어진다. */
+/** 고객 화면 언어 선택 */
 export function LangToggle({ className, size = "default" }: { className?: string; size?: ToggleSize }) {
   const [lang, setLang] = useLang();
   const text = useCustomerText();

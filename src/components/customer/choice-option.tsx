@@ -10,13 +10,7 @@ interface ChoiceOptionProps {
   onSelect: () => void;
 }
 
-/**
- * 설문 4지선다 옵션 하나. 시안처럼 라벨("A.")을 본문 첫 줄에 이어 붙이고 전체를
- * 가운데 정렬하며, 선택 시 이벤트 테마 색으로 가득 채워진다.
- *
- * 줄바꿈(\n)은 줄마다 block 으로 렌더링해서 데이터가 의도한 위치에서 정확히 끊기고,
- * 그중 한 줄만 굵게 강조한다 (어느 줄인지는 emphasis 가 결정).
- */
+/** 설문 선택지. 줄바꿈(\n) 단위로 렌더링하고 emphasis 로 지정한 줄을 강조한다. */
 export function ChoiceOption({
   label,
   text,
@@ -34,8 +28,7 @@ export function ChoiceOption({
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        // min-h: 선택지 텍스트 길이가 문항마다 달라도 버튼 높이를 일정하게 유지해서
-        // 화면 내 4개 버튼의 위치가 문항이 바뀌어도 흔들리지 않게 한다.
+        // 문항이 바뀌어도 버튼 위치가 흔들리지 않도록 최소 높이를 고정한다.
         "flex min-h-18 w-full items-center justify-center rounded-lg border px-4 py-3.5 md:min-h-23 md:px-6 md:py-4 short:min-h-15 short:py-2.5",
         "text-center text-[clamp(13px,3.7cqw,19px)] leading-[1.6] font-normal",
         "transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.99]",

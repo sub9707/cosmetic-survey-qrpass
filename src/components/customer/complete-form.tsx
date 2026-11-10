@@ -23,28 +23,25 @@ import {
 import { participantFormSchema, type ParticipantFormInput } from "@/lib/validation/participant";
 import type { EventCopy, EventSummary } from "@/types/event";
 
-/**
- * 라벨 열: 글자수가 다른 "이름"/"연락처"를 같은 폭 안에 양쪽 정렬로 펼쳐서,
- * 시안처럼 두 줄의 콜론 위치가 세로로 맞아떨어지게 한다.
- */
+/** 라벨 열: 글자 수가 다른 라벨을 같은 폭에 양쪽 정렬한다. */
 const LABEL_CLASS =
   "w-[4.75rem] shrink-0 gap-1.5 text-[clamp(15px,4.2cqw,21px)] font-bold text-event-primary short:text-[clamp(13.5px,3.8cqw,18px)]";
 const FIELD_CLASS =
   "h-11 flex-1 rounded-md border-event-primary/60 text-[clamp(15px,4cqw,19px)] font-medium focus-visible:border-event-primary focus-visible:ring-event-primary/25 md:h-13 short:h-10 short:text-[clamp(14px,3.6cqw,17px)]";
-/** 에러 문구는 라벨 폭(+gap)만큼 들여써서 입력칸 왼쪽 끝에 맞춘다. */
+/** 에러 문구를 입력칸 왼쪽 끝에 맞춘다. */
 const FIELD_ERROR_CLASS =
   "pl-[5.375rem] text-[clamp(11px,2.9cqw,14px)] text-destructive short:text-[clamp(10px,2.6cqw,12.5px)]";
 
 interface CompleteFormProps {
   eventSlug: string;
-  /** 배포 링크의 불투명 코드. 소속 대학 해석은 서버가 한다. */
+  /** 배포 링크 코드 */
   linkCode: string;
   eventName: string;
   eventLogo?: EventSummary["logo"];
   copy?: Partial<EventCopy>;
-  /** 이 행사 문항 id 목록. 저장된 답변이 이 문항들을 전부 채웠는지 확인하는 데 쓴다. */
+  /** 저장된 답변 검증용 문항 id 목록 */
   questionIds: string[];
-  /** Turnstile 사이트 키. null 이면 봇 방지 위젯 없이 동작한다(미설정 환경). */
+  /** Turnstile 사이트 키. null 이면 위젯 없이 동작한다. */
   turnstileSiteKey?: string | null;
 }
 
@@ -63,7 +60,6 @@ export function CompleteForm({
   const [lang] = useLang();
   const text = useCustomerText();
   const t = text.form;
-  // 한국어는 행사 정의 문구를 그대로, 다른 언어는 번역 문구를 쓴다.
   const ko = lang === "ko";
   const resultHeadline = (ko && copy?.resultHeadline) || t.headline;
   const resultSubline = (ko && copy?.resultSubline) || t.subline;
@@ -71,11 +67,9 @@ export function CompleteForm({
 
   const [view, setView] = useState<ViewState>({ kind: "form" });
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // 위젯이 없으면(키 미설정) 토큰도 없다 — 서버가 시크릿 유무로 최종 판단한다.
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
-  // 설문을 다 안 채우고 이 페이지에 직접 접근했거나(URL 직접 입력, 새로고침, 뒤로가기 등)
-  // 답변이 유실/불완전한 경우 처음 페이지로 돌려보낸다.
+  // 답변이 없거나 불완전하면(직접 접근 등) 처음 페이지로 보낸다.
   useEffect(() => {
     if (!hasCompleteSurveyAnswers(eventSlug, linkCode, questionIds)) {
       toast.error(t.errors.surveyFirst);
@@ -90,8 +84,7 @@ export function CompleteForm({
     formState: { errors, isSubmitting },
   } = useForm<ParticipantFormInput>({
     resolver: zodResolver(participantFormSchema),
-    // marketingAgreed: 화면에서는 뺐지만(2026-09-22 바이오던스가 마케팅 목적으로 수집 안 함)
-    // 스키마/DB 는 그대로 두었으므로 항상 false 로 채워 보낸다.
+    // 마케팅 동의는 화면에서 받지 않으므로 항상 false 로 보낸다.
     defaultValues: { name: "", phone: "", privacyAgreed: false, marketingAgreed: false },
   });
 
@@ -112,8 +105,7 @@ export function CompleteForm({
 
     if (!response.ok || !data.success) {
       if (data.status === "SCHOOL_FULL" || data.status === "EVENT_CLOSED") {
-        // 설문을 채우는 동안 마지막 자리가 차거나 마감일이 지난 경우.
-        // 어느 쪽인지(그리고 우선순위)는 랜딩이 서버 판정으로 다시 그리므로 그리로 보낸다.
+        // 설문 중 정원이 차거나 마감된 경우. 안내는 랜딩 화면이 담당한다.
         navigate(ROUTES.eventSchool(eventSlug, linkCode), { replace: true });
       } else if (data.status === "DUPLICATE_PHONE") {
         setSubmitError(t.errors.duplicate);
@@ -126,16 +118,14 @@ export function CompleteForm({
       } else {
         setSubmitError(t.errors.generic);
       }
-      // 토큰은 1회용이라 실패하면 무효다. 비워서 위젯이 새 토큰을 내도록 한다.
+      // Turnstile 토큰은 1회용이므로 비워서 새로 발급받는다.
       setTurnstileToken(null);
       return;
     }
 
     clearSurveyAnswers(eventSlug, linkCode);
 
-    // 여기서 QR 을 바로 보여주지 않는다 — 참가자가 이 화면을 캡처해 쓰지 않고
-    // 카카오톡 알림톡을 열게 해야, 현장에서 패스를 다시 찾기 쉽다.
-    // QR 은 알림톡 버튼으로 들어가는 패스 페이지에서만 보여준다.
+    // 제출 직후에는 QR 을 보여주지 않는다. QR 은 알림톡 링크의 패스 페이지에서만 보여준다.
     setView({ kind: "sent" });
   }
 
@@ -167,10 +157,7 @@ export function CompleteForm({
         </p>
       </div>
 
-      {/* 입력 카드: 필드를 개별 요소가 아니라 하나의 모듈로 묶어서, 좁은 화면에서도
-          "빈틈없이 쌓인 목록"이 아니라 구획된 섹션으로 읽히게 한다. */}
       <div className="rounded-2xl border border-event-primary/15 bg-event-primary-soft/50 p-5 short:p-3.5">
-        {/* 시안대로 라벨은 입력칸 왼쪽에 고정 폭으로 붙고, 두 줄의 콜론 위치가 맞춰진다. */}
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <Label htmlFor="name" className={LABEL_CLASS}>
@@ -183,7 +170,7 @@ export function CompleteForm({
               {...register("name")}
             />
           </div>
-          {/* 검증 스키마는 서버와 공유해 한국어 메시지를 담고 있으므로, 화면에는 필드별 번역 문구를 보여준다. */}
+          {/* 검증 메시지는 한국어이므로 화면에는 번역 문구를 보여준다. */}
           {errors.name && <p className={FIELD_ERROR_CLASS}>{t.errors.name}</p>}
 
           <div className="flex items-center gap-2.5">
@@ -215,8 +202,6 @@ export function CompleteForm({
         {t.fastEntry[1]}
       </p>
 
-      {/* 약관 카드: 입력 카드와 톤을 구분해(테두리만) 정보 성격이 다름을 보여준다.
-          수집한 연락처는 팝업 입장권 알림톡 발송에만 쓰므로 필수 동의 한 줄만 둔다. */}
       <div className="space-y-3 rounded-2xl border border-border p-4 short:space-y-2 short:p-3">
         <Controller
           control={control}
@@ -248,8 +233,7 @@ export function CompleteForm({
         <EventCtaButton type="submit" disabled={isSubmitting}>
           {isSubmitting ? t.submitting : t.submit}
         </EventCtaButton>
-        {/* 응답은 알림톡 발송이 끝난 뒤에 오므로, 한동안 요청이 없던 뒤의 첫 신청은
-            몇 초 걸릴 수 있다. 그 사이 참가자가 새로고침하거나 창을 닫지 않도록 안내한다. */}
+        {/* 응답이 알림톡 발송 후에 오므로 대기 중 새로고침하지 않도록 안내한다. */}
         <p className="text-center text-[clamp(11px,2.9cqw,15px)] font-medium text-event-primary short:text-[clamp(10px,2.6cqw,12.5px)]">
           {isSubmitting ? (
             <>

@@ -3,15 +3,7 @@ import { DATE_LOCALE, useCustomerText, useLang } from "@/lib/i18n/customer";
 import { formatKst, formatKstDeadlineDay } from "@/lib/utils/event-period";
 import type { EventSummary, SchoolCapacity } from "@/types/event";
 
-/**
- * 참여가 불가능할 때 고객이 보는 화면 — 기간 종료 / 시작 전 / 정원 마감.
- *
- * 404 로 숨기지 않는 이유: 커뮤니티에 이미 배포된 링크를 눌렀을 때 "없는 페이지"보다
- * 이유를 알려주는 편이 문의를 줄인다.
- *
- * 어느 화면을 보여줄지는 서버가 내려준 school.availability 하나로만 정한다
- * (기간이 정원보다 우선 — 둘 다 해당해도 기간 안내만 뜬다).
- */
+/** 참여 불가 안내 화면 (기간 종료 / 시작 전 / 정원 마감). */
 export function EventClosedView({
   event,
   school,
@@ -19,7 +11,7 @@ export function EventClosedView({
 }: {
   event: EventSummary;
   school: SchoolCapacity;
-  /** 행사 시작 전인 경우 (관리자가 행사 전체 시작 시각을 미래로 잡아둔 상태) */
+  /** 행사 시작 전 */
   beforeStart?: boolean;
 }) {
   const [lang] = useLang();
