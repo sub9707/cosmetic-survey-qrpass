@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { AdminExportLinks } from "@/components/admin/admin-export-links";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import {
   AdminSchoolLinks,
@@ -136,8 +135,6 @@ export default function AdminStatsPage() {
           <AdminSchoolLinks eventSlug={event.slug} schools={schoolStats} />
         </section>
       )}
-
-      <AdminExportLinks eventId={event.id} />
     </div>
   );
 }
