@@ -231,11 +231,3 @@ npm run dev                       # http://localhost:5173, /api/*는 같은 포�
 | `TURNSTILE_SECRET_KEY`<br>`TURNSTILE_SITE_KEY` | 봇 방지. 운영 환경에서는 반드시 채움 |
 
 배포는 `npm run deploy`(vite build 후 wrangler deploy)로 하고, 비밀 값은 `wrangler secret put`으로 넣습니다.
-
-<br>
-
-## 9. 회고
-
-기능 목록보다 "행사 당일 무엇이 잘못될 수 있을까"를 먼저 적고 시작한 덕분에, 1주라는 일정 안에서 우선순위를 정하기 쉬웠습니다.
-
-예전에 팝업 현장에서 입장 업무를 해 본 경험이 있어서, 입구에서 실제로 생기는 일(알림톡을 못 받은 사람, 배터리가 꺼진 휴대폰)을 화면 설계에 미리 반영할 수 있었습니다.
